@@ -12,4 +12,6 @@ void main() => runApp(EesApp(
       auth: FakeAuth(delay: const Duration(milliseconds: 700)),
       products: FakeProducts(sampleDocuments,
           delay: const Duration(milliseconds: 900)),
+      orders:
+          FakeOrders(sampleOrders, delay: const Duration(milliseconds: 600)),
     ));

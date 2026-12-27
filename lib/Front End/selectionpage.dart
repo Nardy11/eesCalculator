@@ -42,12 +42,7 @@ class SelectionPage extends StatelessWidget {
   Widget build(BuildContext context) => PageFrame(
         title: 'مرحبًا $username',
         actions: [
-          IconButton(
-            onPressed: () => _signOut(context),
-            tooltip: 'تسجيل الخروج',
-            color: Colors.white,
-            icon: const Icon(Icons.logout),
-          ),
+          _AccountButton(name: username, onSignOut: () => _signOut(context)),
         ],
         child: PageBody(
           maxWidth: 820,
@@ -75,6 +70,8 @@ class SelectionPage extends StatelessWidget {
             metal: metal,
             angle: -.3,
             thickness: isPhone(context) ? .8 : 1.25,
+            speed: 4,
+            shine: true,
           ),
         ),
         title: metal.label,
@@ -84,6 +81,82 @@ class SelectionPage extends StatelessWidget {
           MaterialPageRoute(
             builder: (_) =>
                 FunctionSelectionPage(metal: metal, username: username),
+          ),
+        ),
+      );
+}
+
+/// The person's initial and name. Opens a menu with sign-out, so that it cannot
+/// be pressed by accident.
+class _AccountButton extends StatelessWidget {
+  const _AccountButton({required this.name, required this.onSignOut});
+  final String name;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<bool>(
+        tooltip: 'الحساب',
+        position: PopupMenuPosition.under,
+        offset: const Offset(0, 8),
+        color: EesColors.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        onSelected: (_) => onSignOut(),
+        itemBuilder: (_) => const [
+          PopupMenuItem(
+            value: true,
+            height: 50,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.logout, size: 20, color: EesColors.error),
+                SizedBox(width: 12),
+                Text('تسجيل الخروج',
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: EesColors.error)),
+              ],
+            ),
+          ),
+        ],
+        child: Container(
+          height: 46,
+          padding: const EdgeInsetsDirectional.fromSTEB(5, 0, 10, 0),
+          decoration: BoxDecoration(
+            color: EesColors.navyLight,
+            borderRadius: BorderRadius.circular(23),
+            border: Border.all(color: const Color(0xFF3A4B7C)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 17,
+                backgroundColor: EesColors.sky,
+                child: Text(
+                  name.characters.firstOrNull ?? '؟',
+                  style: const TextStyle(
+                      height: 1.2,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white),
+                ),
+              ),
+              if (!isPhone(context)) ...[
+                const SizedBox(width: 10),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
+                  child: Text(name,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white)),
+                ),
+              ],
+              const SizedBox(width: 4),
+              const Icon(Icons.expand_more, size: 20, color: Colors.white),
+            ],
           ),
         ),
       );

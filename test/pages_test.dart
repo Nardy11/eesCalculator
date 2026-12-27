@@ -1,6 +1,7 @@
 import 'package:ees_calculator/Back%20End/Controllers/user_controller.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
 import 'package:ees_calculator/main.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,6 +15,7 @@ const _sizes = {
 
 late FakeAuth auth;
 late FakeProducts products;
+late FakeOrders orders;
 late FakeReports reports;
 
 /// Opens the app with animations off. An overflow fails the test by itself.
@@ -28,9 +30,14 @@ Future<void> open(WidgetTester tester, Size size,
   addTearDown(tester.platformDispatcher.clearAllTestValues);
   auth = FakeAuth(current: signedIn ? FakeAuth.user : null);
   products = FakeProducts([for (final d in sampleDocuments) Map.of(d)]);
+  orders = FakeOrders(sampleOrders);
   reports = FakeReports();
   await tester.pumpWidget(EesApp(
-      start: () async {}, auth: auth, products: products, reports: reports));
+      start: () async {},
+      auth: auth,
+      products: products,
+      orders: orders,
+      reports: reports));
   await tester.pumpAndSettle();
 }
 
@@ -58,24 +65,35 @@ Future<void> openPrices(WidgetTester tester, String metal) async {
   await type(tester, 'plasticPrice', '٦٢');
 }
 
-Future<void> openOrder(WidgetTester tester) async {
+Future<void> openOrders(WidgetTester tester) async {
   await tap(tester, 'النحاس');
-  await tap(tester, 'طلب عميل');
+  await tap(tester, 'طلبات العملاء');
+}
+
+Future<void> typeOrderPrices(WidgetTester tester) async {
   await type(tester, 'copperPrice', '485.5');
   await type(tester, 'aluminiumPrice', '142');
   await type(tester, 'plasticPrice', '62');
   await tap(tester, 'كتابة بنود الطلب');
 }
 
-/// Fields of the first order line: code, description, quantity and weights on
-/// wide screens; description first on narrow ones.
-Future<void> fillLine(WidgetTester tester) async {
-  final fields = find.byType(EditableText);
-  for (final (i, text) in ['كابل', 'A1', '250', '.612', '0', '.18'].indexed) {
-    await tester.ensureVisible(fields.at(i));
-    await tester.enterText(fields.at(i), text);
-    await tester.pumpAndSettle();
-  }
+Future<void> save(WidgetTester tester) async {
+  await tester.tap(find.text('حفظ الطلب'));
+  await tester.pumpAndSettle();
+}
+
+/// Lets a message that covers the bottom of the page go away.
+Future<void> waitForMessage(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 6));
+  await tester.pumpAndSettle();
+}
+
+/// Lines are built as they scroll into view.
+Future<void> reveal(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(target, 120,
+      scrollable: find.byType(Scrollable).first);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -165,64 +183,172 @@ void main() {
       expect(find.text('اكتب كود المنتج'), findsNothing);
     });
 
-    testWidgets('order: totals, undo, quotation, leaving ($name)',
+    testWidgets('order: pick a product, save, reopen, export ($name)',
         (tester) async {
       await open(tester, size);
-      await openOrder(tester);
-      await tester.tap(find.textContaining('تصدير'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('بندًا واحدًا على الأقل'), findsOneWidget);
+      await openOrders(tester);
+      expect(find.text('مصنع الأمل'), findsOneWidget);
+      await tap(tester, 'طلب جديد');
+      await typeOrderPrices(tester);
+      await save(tester);
+      expect(find.text('اكتب اسم العميل قبل الحفظ.'), findsOneWidget);
+      await type(tester, 'customer', 'عميل جديد');
+      await save(tester);
+      expect(find.text('أضف صنفًا واحدًا على الأقل.'), findsOneWidget);
+      await waitForMessage(tester);
 
-      await fillLine(tester);
-      // 250 x (0.612 x 485.5 + 0.18 x 62), on the line and in the total.
-      expect(find.textContaining('77,071.50'), findsNWidgets(2));
+      await tap(tester, 'اختيار منتجات');
+      await tap(tester, 'سلك نحاس معزول PVC مقاس 1.5 مم² أحمر');
+      await tap(tester, 'إضافة إلى الطلب (1)');
+      await waitForMessage(tester);
+      expect(find.textContaining('أصناف بدون كمية: 1'), findsOneWidget);
+      await save(tester);
+      expect(orders.documents, hasLength(3), reason: 'no quantity yet');
+      await waitForMessage(tester);
 
-      // Let the message that covers the bottom of the list go away.
-      await tester.pump(const Duration(seconds: 6));
+      // The quantity is the third field of a table row and of a card.
+      final quantity = find.byWidgetPredicate((w) =>
+          w is Semantics &&
+          (w.properties.label == 'الكمية، البند 1' ||
+              w.properties.label == 'الكمية'));
+      await reveal(tester, quantity.first);
+      await tester.enterText(
+          find.descendant(
+              of: quantity.first, matching: find.byType(EditableText)),
+          '٢');
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.byIcon(Icons.delete_outline), -100,
-          scrollable: find.byType(Scrollable).first);
-      await tester.ensureVisible(find.byIcon(Icons.delete_outline));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.delete_outline));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('77,071.50'), findsNothing);
-      await tester.tap(find.text('تراجع'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('77,071.50'), findsNWidgets(2));
+      // Two coils at 716.64 each, as in the price table.
+      expect(find.textContaining('1,433.29'), findsWidgets);
+      await save(tester);
+      expect(find.text('تم حفظ طلب عميل جديد.'), findsOneWidget);
+      final saved = orders.documents['new-0']!;
+      expect(saved['customerName'], 'عميل جديد');
+      expect((saved['lines'] as List).single['quantity'], 2);
 
-      await tester.scrollUntilVisible(find.text('إضافة بند'), 100,
-          scrollable: find.byType(Scrollable).first);
-      await tap(tester, 'إضافة بند');
-      await tester.tap(find.textContaining('تصدير'));
+      await tester.tap(size.width < 760
+          ? find.byIcon(Icons.download)
+          : find.text('تصدير PDF أو Word'));
       await tester.pumpAndSettle();
       await tap(tester, 'للعميل');
       expect(find.textContaining('النسبة 0'), findsOneWidget);
-      await type(tester, 'margin', '12');
-      expect(find.textContaining('النسبة 0'), findsNothing);
       await tap(tester, 'حفظ ملف PDF');
-      expect(reports.saved.single.$1.totals.single.value, '86,320.00 ج.م');
+      expect(reports.saved.single.$1.totals.single.value, '1,433.28 ج.م');
+      expect(reports.saved.single.$1.details.map((d) => d.value),
+          contains('عميل جديد'));
+      await waitForMessage(tester);
 
+      // Saved, so leaving asks nothing, and the list already shows it.
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(find.text('عميل جديد'), findsOneWidget);
+      await tap(tester, 'عميل جديد');
+      expect(find.text('تعديل طلب'), findsOneWidget);
+      expect(find.textContaining('1,433.29'), findsWidgets);
+      await type(tester, 'customer', 'اسم آخر');
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
       expect(find.text('الخروج من الطلب؟'), findsOneWidget);
-      await tap(tester, 'الخروج بدون حفظ');
-      // Prices are still there after going back.
+    });
+
+    testWidgets('order: built from several old orders ($name)', (tester) async {
+      await open(tester, size);
+      await openOrders(tester);
+      for (var i = 0; i < 3; i++) {
+        await tester.ensureVisible(find.byType(Checkbox).at(i));
+        await tester.tap(find.byType(Checkbox).at(i));
+        await tester.pumpAndSettle();
+      }
+      await tap(tester, 'طلب جديد من المحدد');
+      // Prices start from the newest order.
       expect(
           tester.widget<TextFormField>(input('copperPrice')).controller!.text,
           '485.5');
+      await tap(tester, 'كتابة بنود الطلب');
+      expect(find.textContaining('أصناف بدون كمية: 2'), findsOneWidget);
+      await type(tester, 'customer', 'عميل القالب');
+      await save(tester);
+      expect(orders.documents, hasLength(3));
+      await waitForMessage(tester);
+
+      for (final quantity in ['250', '20']) {
+        await reveal(tester, find.widgetWithText(ActionChip, quantity).first);
+        await tester.tap(find.widgetWithText(ActionChip, quantity).first);
+        await tester.pumpAndSettle();
+      }
+      expect(find.textContaining('أصناف بدون كمية'), findsNothing);
+      await save(tester);
+      final lines = orders.documents['new-0']!['lines'] as List;
+      expect({for (final l in lines) l['code']: l['quantity']},
+          {'101': 250, '110': 20, 'X9': 15, '201': 8});
     });
   }
 
-  testWidgets('an incomplete order line cannot be exported', (tester) async {
+  testWidgets('a new product goes to the catalogue and the order',
+      (tester) async {
     await open(tester, _sizes['desktop']!);
-    await openOrder(tester);
-    await tester.enterText(find.byType(EditableText).at(0), 'A1');
+    await openOrders(tester);
+    await tap(tester, 'طلب جديد');
+    await typeOrderPrices(tester);
+    await tap(tester, 'منتج جديد');
+    await tap(tester, 'الألومنيوم');
+    await type(tester, 'code', 'N1');
+    await type(tester, 'description', 'كابل جديد');
+    await type(tester, 'diameter', '2.5');
+    await type(tester, 'ends', '10');
+    await type(tester, 'metres', '500');
+    await type(tester, 'plasticWeight', '40');
+    await type(tester, 'twistingCost', '18');
+    await tap(tester, 'حفظ المنتج');
+    expect(products.documents['N1']!['materialType'], 'الومنيوم');
+    expect(find.text('طلب جديد'), findsOneWidget);
+    expect(find.text('N1'), findsOneWidget);
+    expect(find.text('66.25'), findsOneWidget);
+  });
+
+  testWidgets('items of old orders are added once, and can be undone',
+      (tester) async {
+    await open(tester, _sizes['desktop']!);
+    await openOrders(tester);
+    await tap(tester, 'شركة النور للمقاولات');
+    await tap(tester, 'من طلبات سابقة');
+    await tap(tester, 'مؤسسة الفجر للكهرباء');
+    await tap(tester, 'إضافة الأصناف');
+    expect(find.text('تمت إضافة 1، و1 موجود بالفعل في الطلب.'), findsOneWidget);
+    await waitForMessage(tester);
+    expect(find.byIcon(Icons.delete_outline), findsNWidgets(3));
+    await tester.tap(find.byIcon(Icons.delete_outline).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('تصدير'));
+    expect(find.byIcon(Icons.delete_outline), findsNWidgets(2));
+    await tester.tap(find.text('تراجع'));
     await tester.pumpAndSettle();
-    expect(find.text('اكتب كمية أكبر من صفر.'), findsOneWidget);
-    expect(find.text('تصدير التقرير'), findsNothing);
+    expect(find.byIcon(Icons.delete_outline), findsNWidgets(3));
+  });
+
+  testWidgets('prices of a saved order can be changed', (tester) async {
+    await open(tester, _sizes['small phone']!);
+    await openOrders(tester);
+    await tap(tester, 'مؤسسة الفجر للكهرباء');
+    await tap(tester, 'تعديل الأسعار');
+    await type(tester, 'editCopper', '500');
+    await tap(tester, 'تطبيق');
+    await save(tester);
+    expect(orders.documents['o2']!['copperPrice'], 500);
+    expect(orders.documents, hasLength(3));
+  });
+
+  testWidgets('refused by the database rules: says so and keeps the order',
+      (tester) async {
+    await open(tester, _sizes['small phone']!);
+    await openOrders(tester);
+    await tap(tester, 'مصنع الأمل');
+    await type(tester, 'customer', 'اسم آخر');
+    orders.problem =
+        FirebaseException(plugin: 'firestore', code: 'permission-denied');
+    await save(tester);
+    expect(find.textContaining('لا تسمح بحفظ الطلبات'), findsOneWidget);
+    orders.problem = null;
+    await save(tester);
+    expect(orders.documents['o3']!['customerName'], 'اسم آخر');
   });
 
   testWidgets('empty prices are refused', (tester) async {
@@ -246,8 +372,9 @@ void main() {
 
   testWidgets('signing out returns to the login page', (tester) async {
     await open(tester, _sizes['small phone']!);
-    await tester.tap(find.byIcon(Icons.logout));
+    await tester.tap(find.byTooltip('الحساب'));
     await tester.pumpAndSettle();
+    await tap(tester, 'تسجيل الخروج');
     await tap(tester, 'تسجيل الخروج');
     expect(auth.current, isNull);
     expect(input('password'), findsOneWidget);

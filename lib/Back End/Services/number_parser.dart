@@ -54,4 +54,8 @@ String formatCompact(double value, {int decimals = 3}) {
   return text.replaceFirst(RegExp(r'\.?0+$'), '');
 }
 
+/// For filling a field: 1250.5 -> "1250.5".
+String formatPlain(double value) =>
+    formatCompact(value, decimals: 6).replaceAll(',', '');
+
 double roundMoney(double value) => (value * 100).roundToDouble() / 100;

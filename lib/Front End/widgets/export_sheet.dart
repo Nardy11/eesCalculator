@@ -1,3 +1,4 @@
+import 'package:ees_calculator/Back%20End/Models/order.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
@@ -9,14 +10,21 @@ import 'package:flutter/material.dart';
 /// Asks how the report should look, then saves it.
 ///
 /// [isOrder] adds the profit margin and VAT choices to customer reports.
+/// [orderDate] gives the report the reference number of that order.
 Future<void> showExportSheet(
   BuildContext context, {
   required String preparedBy,
   required bool isOrder,
+  String customerName = '',
+  DateTime? orderDate,
   required ReportData Function(ReportOptions options) buildReport,
 }) async {
   final sheet = _ExportSheet(
-      preparedBy: preparedBy, isOrder: isOrder, buildReport: buildReport);
+      preparedBy: preparedBy,
+      isOrder: isOrder,
+      customerName: customerName,
+      orderDate: orderDate,
+      buildReport: buildReport);
   final Future<String?> closed;
   if (isPhone(context)) {
     closed = showModalBottomSheet<String>(
@@ -51,11 +59,15 @@ class _ExportSheet extends StatefulWidget {
   const _ExportSheet({
     required this.preparedBy,
     required this.isOrder,
+    required this.customerName,
+    required this.orderDate,
     required this.buildReport,
   });
 
   final String preparedBy;
   final bool isOrder;
+  final String customerName;
+  final DateTime? orderDate;
   final ReportData Function(ReportOptions options) buildReport;
 
   @override
@@ -63,7 +75,7 @@ class _ExportSheet extends StatefulWidget {
 }
 
 class _ExportSheetState extends State<_ExportSheet> {
-  final _customer = TextEditingController();
+  late final _customer = TextEditingController(text: widget.customerName);
   final _notes = TextEditingController();
   final _margin = TextEditingController(text: '0');
   final _formKey = GlobalKey<FormState>();
@@ -99,6 +111,10 @@ class _ExportSheetState extends State<_ExportSheet> {
         audience: _audience,
         preparedBy: widget.preparedBy,
         date: DateTime.now(),
+        reference: switch (widget.orderDate) {
+          final date? => orderReference(date),
+          null => null,
+        },
         customerName: _customer.text,
         notes: _notes.text,
         marginPercent: _isQuotation ? parseNumber(_margin.text) ?? 0 : 0,
@@ -172,7 +188,7 @@ class _ExportSheetState extends State<_ExportSheet> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Text(
-                        'النسبة 0، لذلك سيظهر للعميل سعر تكلفة الخامات نفسه.',
+                        'النسبة 0، لذلك سيظهر للعميل سعر التكلفة نفسه.',
                         style: TextStyle(fontSize: 14)),
                   ),
                 SwitchListTile(

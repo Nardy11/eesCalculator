@@ -132,7 +132,8 @@ class MaterialPrices {
   final double plastic;
 }
 
-/// One line of a customer order. Weights are kg per unit.
+/// One line of a customer order. Weights are kg per unit, and
+/// [manufacturingCost] is EGP per unit.
 class OrderLine {
   const OrderLine({
     required this.code,
@@ -141,6 +142,7 @@ class OrderLine {
     required this.copperWeight,
     required this.aluminiumWeight,
     required this.plasticWeight,
+    this.manufacturingCost = 0,
   });
 
   final String code;
@@ -149,16 +151,31 @@ class OrderLine {
   final double copperWeight;
   final double aluminiumWeight;
   final double plasticWeight;
+  final double manufacturingCost;
+
+  OrderLine withQuantity(double quantity) => OrderLine(
+        code: code,
+        description: description,
+        quantity: quantity,
+        copperWeight: copperWeight,
+        aluminiumWeight: aluminiumWeight,
+        plasticWeight: plasticWeight,
+        manufacturingCost: manufacturingCost,
+      );
 
   double get totalCopperWeight => copperWeight * quantity;
   double get totalAluminiumWeight => aluminiumWeight * quantity;
   double get totalPlasticWeight => plasticWeight * quantity;
+  double get totalManufacturingCost => manufacturingCost * quantity;
 
   double copperCost(MaterialPrices p) => totalCopperWeight * p.copper;
   double aluminiumCost(MaterialPrices p) => totalAluminiumWeight * p.aluminium;
   double plasticCost(MaterialPrices p) => totalPlasticWeight * p.plastic;
   double cost(MaterialPrices p) =>
-      copperCost(p) + aluminiumCost(p) + plasticCost(p);
+      copperCost(p) +
+      aluminiumCost(p) +
+      plasticCost(p) +
+      totalManufacturingCost;
 
   /// Selling price of one unit, rounded so that the printed unit price times
   /// the quantity gives the printed line total.
@@ -173,10 +190,12 @@ class OrderLine {
 class OrderTotals {
   factory OrderTotals.of(Iterable<OrderLine> lines, MaterialPrices prices) {
     var copperWeight = 0.0, aluminiumWeight = 0.0, plasticWeight = 0.0;
+    var manufacturing = 0.0;
     for (final line in lines) {
       copperWeight += line.totalCopperWeight;
       aluminiumWeight += line.totalAluminiumWeight;
       plasticWeight += line.totalPlasticWeight;
+      manufacturing += line.totalManufacturingCost;
     }
     return OrderTotals._(
       copperWeight: copperWeight,
@@ -185,6 +204,7 @@ class OrderTotals {
       copperCost: copperWeight * prices.copper,
       aluminiumCost: aluminiumWeight * prices.aluminium,
       plasticCost: plasticWeight * prices.plastic,
+      manufacturingCost: manufacturing,
     );
   }
 
@@ -195,6 +215,7 @@ class OrderTotals {
     required this.copperCost,
     required this.aluminiumCost,
     required this.plasticCost,
+    required this.manufacturingCost,
   });
 
   final double copperWeight;
@@ -203,6 +224,8 @@ class OrderTotals {
   final double copperCost;
   final double aluminiumCost;
   final double plasticCost;
+  final double manufacturingCost;
 
-  double get cost => copperCost + aluminiumCost + plasticCost;
+  double get cost =>
+      copperCost + aluminiumCost + plasticCost + manufacturingCost;
 }

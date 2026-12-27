@@ -1,5 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
+import 'package:ees_calculator/Back%20End/Controllers/order_controller.dart';
 import 'package:ees_calculator/Back%20End/Controllers/product_controller.dart';
 import 'package:ees_calculator/Back%20End/Controllers/user_controller.dart';
+import 'package:ees_calculator/Back%20End/Models/order.dart';
 import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Models/user.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
@@ -72,6 +75,40 @@ class FakeProducts implements ProductService {
   }
 }
 
+/// Keeps orders in memory, stored as Firestore would store them.
+class FakeOrders implements OrderService {
+  FakeOrders(Map<String, Map<String, dynamic>> documents,
+      {this.delay = Duration.zero})
+      : documents = {...documents};
+
+  final Map<String, Map<String, dynamic>> documents;
+  final Duration delay;
+  Object? problem;
+  int _next = 0;
+
+  Future<void> _wait() async {
+    await Future<void>.delayed(delay);
+    if (problem != null) throw problem!;
+  }
+
+  @override
+  String newId() => 'new-${_next++}';
+
+  @override
+  Future<List<Order>> getOrders() async {
+    await _wait();
+    return [
+      for (final e in documents.entries) Order.fromMap(e.value, e.key),
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  @override
+  Future<void> saveOrder(Order order) async {
+    await _wait();
+    documents[order.id] = order.toMap();
+  }
+}
+
 /// Records reports instead of saving files.
 class FakeReports extends ReportSaver {
   FakeReports();
@@ -105,3 +142,53 @@ final sampleDocuments = <Map<String, dynamic>>[
       'materialType': metal,
     },
 ];
+
+/// Item 101 is in all three orders, 110 in two, 201 and X9 in one each.
+final sampleOrders = <String, Map<String, dynamic>>{
+  for (final (id, customer, day, copperPrice, lines) in [
+    (
+      'o1',
+      'شركة النور للمقاولات',
+      3,
+      470,
+      [('101', 100, 1.3125), ('110', 20, 6.5625)]
+    ),
+    (
+      'o2',
+      'مؤسسة الفجر للكهرباء',
+      12,
+      480,
+      [('101', 250, 1.3125), ('201', 8, 0)]
+    ),
+    (
+      'o3',
+      'مصنع الأمل',
+      21,
+      485.5,
+      [('101', 60, 1.4), ('110', 20, 6.5625), ('X9', 15, 2)]
+    ),
+  ])
+    id: {
+      'customerName': customer,
+      'createdAt': Timestamp.fromDate(DateTime(2026, 12, day, 10, 30)),
+      'createdBy': 'أحمد',
+      'copperPrice': copperPrice,
+      'aluminiumPrice': 142,
+      'plasticPrice': 62,
+      'lines': [
+        for (final (code, quantity, copper) in lines)
+          {
+            'code': code,
+            'description': sampleDocuments.firstWhere((d) => d['code'] == code,
+                orElse: () => {
+                      'productDescription': 'كابل خاص 2 × 10 مم²'
+                    })['productDescription'],
+            'quantity': quantity,
+            'copperWeight': copper,
+            'aluminiumWeight': copper == 0 ? 66.25 : 0,
+            'plasticWeight': .9,
+            'manufacturingCost': 23.625,
+          },
+      ],
+    },
+};

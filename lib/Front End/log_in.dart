@@ -54,7 +54,6 @@ class _LoginPageState extends State<LoginPage> {
         children: [
           Positioned.fill(
             child: CableArt(
-              loop: true,
               thickness: phone ? 1.35 : 3.1,
               angle: phone ? -.10 : -.32,
               verticalPosition: phone ? .16 : .5,

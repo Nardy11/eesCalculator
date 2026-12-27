@@ -1,3 +1,4 @@
+import 'package:ees_calculator/Back%20End/Models/order.dart';
 import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
@@ -21,7 +22,7 @@ enum ReportFormat {
 
 /// What the person chose in the export window.
 class ReportOptions {
-  const ReportOptions({
+  ReportOptions({
     required this.format,
     required this.audience,
     required this.preparedBy,
@@ -30,12 +31,16 @@ class ReportOptions {
     this.notes = '',
     this.marginPercent = 0,
     this.includeVat = false,
-  });
+    String? reference,
+  }) : reference = reference ?? orderReference(date);
 
   final ReportFormat format;
   final ReportAudience audience;
   final String preparedBy;
   final DateTime date;
+
+  /// The saved order's own reference, or one made from [date].
+  final String reference;
   final String customerName;
   final String notes;
 
@@ -134,7 +139,7 @@ class ReportData {
       title: internal
           ? 'تقرير تكلفة منتجات ${metal.label}'
           : 'قائمة أسعار كابلات ${metal.label}',
-      reference: _reference(options.date),
+      reference: options.reference,
       fileName: _fileName('price-list-${metal.name}', options),
       details: _details(options),
       prices: internal
@@ -187,7 +192,7 @@ class ReportData {
     final totals = OrderTotals.of(lines, prices);
     return ReportData(
       title: 'تقرير تكلفة طلب عميل',
-      reference: _reference(options.date),
+      reference: options.reference,
       fileName: _fileName('order-cost', options),
       details: _details(options),
       prices: [
@@ -204,7 +209,8 @@ class ReportData {
         ReportColumn('وزن البلاستيك (كجم)', width: 1.1),
         ReportColumn('تكلفة النحاس', width: 1.25),
         ReportColumn('تكلفة الألومنيوم', width: 1.25),
-        ReportColumn('تكلفة البلاستيك', width: 1.25),
+        ReportColumn('تكلفة البلاستيك', width: 1.2),
+        ReportColumn('المصنعية', width: 1.1),
         ReportColumn('الإجمالي', width: 1.4),
       ],
       rows: [
@@ -219,6 +225,7 @@ class ReportData {
             formatNumber(line.copperCost(prices)),
             formatNumber(line.aluminiumCost(prices)),
             formatNumber(line.plasticCost(prices)),
+            formatNumber(line.totalManufacturingCost),
             formatNumber(line.cost(prices)),
           ],
       ],
@@ -229,11 +236,11 @@ class ReportData {
             '${formatNumber(totals.aluminiumWeight)} كجم'),
         ReportValue('إجمالي وزن البلاستيك',
             '${formatNumber(totals.plasticWeight)} كجم'),
+        ReportValue('إجمالي المصنعية', _money(totals.manufacturingCost)),
         ReportValue('تكلفة الطلب', _money(totals.cost), emphasised: true),
       ],
       notes: _joinNotes(
-          'الأسعار بالجنيه المصري. الأوزان لإجمالي الكمية، والتكلفة للخامات فقط.',
-          options.notes),
+          'الأسعار بالجنيه المصري. الأوزان لإجمالي الكمية.', options.notes),
       landscape: true,
     );
   }
@@ -247,7 +254,7 @@ class ReportData {
     final vat = roundMoney(subtotal * vatRate);
     return ReportData(
       title: 'عرض سعر',
-      reference: _reference(options.date),
+      reference: options.reference,
       fileName: _fileName('quotation', options),
       details: _details(options),
       prices: const [],
@@ -286,7 +293,7 @@ class ReportData {
 
   static List<ReportValue> _details(ReportOptions options) => [
         ReportValue('التاريخ', _date(options.date)),
-        ReportValue('رقم المرجع', _reference(options.date)),
+        ReportValue('رقم المرجع', options.reference),
         if (options.customerName.trim().isNotEmpty)
           ReportValue('العميل', options.customerName.trim()),
         if (options.preparedBy.trim().isNotEmpty)
@@ -306,11 +313,7 @@ class ReportData {
   static String _date(DateTime d) =>
       '${_two(d.day)}/${_two(d.month)}/${d.year}';
 
-  static String _reference(DateTime d) =>
-      'EES-${d.year}${_two(d.month)}${_two(d.day)}-'
-      '${_two(d.hour)}${_two(d.minute)}${_two(d.second)}';
-
   static String _fileName(String kind, ReportOptions options) =>
-      '${_reference(options.date)}-$kind'
+      '${options.reference}-$kind'
       '${options.audience == ReportAudience.internal ? '-internal' : ''}';
 }

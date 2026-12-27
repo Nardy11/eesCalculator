@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
@@ -261,56 +259,85 @@ class _ProductCard extends StatelessWidget {
           ),
           children: [
             const Divider(height: 14),
-            for (final column in _columns(metal))
-              if (!column.onCard)
-                ValueLine(column.title, column.value(product, cost)),
+            for (final (label, value) in _details(metal, product, cost))
+              ValueLine(label, value),
           ],
         ),
       );
 }
 
+/// Everything about a product except its prices, for the phone card.
+List<(String, String)> _details(CableMetal metal, Products p, CoilCost c) => [
+      ('كود', p.code),
+      ('قطر السلك', '${formatCompact(p.wireDiameter)} مم'),
+      ('عدد الأطراف', '${p.numberOfEnds}'),
+      ('عدد الأمتار', '${formatCompact(p.numberOfMeters)} متر'),
+      ('وزن ${metal.label}', _kg(c.metalWeight)),
+      ('وزن البلاستيك', _kg(p.plasticWeight)),
+      ('وزن اللفة', _kg(p.coilWeight)),
+      ('تكلفة ${metal.label}', _egp(c.metalCost)),
+      ('تكلفة البلاستيك', _egp(c.plasticCost)),
+      ('تكلفة الخامات', _egp(c.rawMaterialCost)),
+      ('تكلفة الجدل للكيلو', _egp(p.twistingCostPerKg)),
+      ('المصنعية', _egp(c.manufacturingCost)),
+    ];
+
+String _kg(double value) => '${formatNumber(value)} كجم';
+String _egp(double value) => '${formatNumber(value)} ج.م';
+
+/// A table column. Each cell has a main line and a smaller one under it, which
+/// fits all fifteen values without scrolling sideways.
 class _Column {
-  const _Column(this.title, this.width, this.value,
-      {this.isText = false, this.strong = false, this.onCard = false});
+  const _Column(this.title, this.subtitle, this.flex, this.main, this.small,
+      {this.isText = false, this.strong = false});
 
   final String title;
-  final double width;
-  final String Function(Products product, CoilCost cost) value;
+  final String subtitle;
+  final int flex;
+  final String Function(Products product, CoilCost cost) main;
+  final String Function(Products product, CoilCost cost) small;
   final bool isText;
   final bool strong;
-
-  /// Already in the visible part of the phone card.
-  final bool onCard;
 }
 
-/// Prices come right after the description so they show without scrolling.
 List<_Column> _columns(CableMetal metal) => [
-      _Column('كود', 96, (p, _) => p.code, isText: true),
-      _Column('وصف الصنف', 250, (p, _) => p.productDescription,
-          isText: true, onCard: true),
-      _Column('ثمن اللفة', 112, (_, c) => formatNumber(c.coilPrice),
-          strong: true, onCard: true),
-      _Column('ثمن اللفة بالفاتورة', 118,
-          (_, c) => formatNumber(c.coilPriceWithVat),
-          strong: true, onCard: true),
-      _Column('قطر السلك (مم)', 84, (p, _) => formatCompact(p.wireDiameter)),
-      _Column('عدد الأطراف', 78, (p, _) => '${p.numberOfEnds}'),
-      _Column('عدد الأمتار', 84, (p, _) => formatCompact(p.numberOfMeters)),
-      _Column('وزن ${metal.label} (كجم)', 96,
-          (_, c) => formatNumber(c.metalWeight)),
+      _Column('الصنف', 'الكود', 25, (p, _) => p.productDescription,
+          (p, _) => p.code,
+          isText: true),
       _Column(
-          'وزن البلاستيك (كجم)', 96, (p, _) => formatNumber(p.plasticWeight)),
-      _Column('وزن اللفة (كجم)', 88, (p, _) => formatNumber(p.coilWeight)),
-      _Column('تكلفة ${metal.label}', 104, (_, c) => formatNumber(c.metalCost)),
-      _Column('تكلفة البلاستيك', 100, (_, c) => formatNumber(c.plasticCost)),
-      _Column('تكلفة الخامات', 104, (_, c) => formatNumber(c.rawMaterialCost)),
-      _Column('تكلفة الجدل للكيلو', 96,
-          (p, _) => formatNumber(p.twistingCostPerKg)),
-      _Column('المصنعية', 100, (_, c) => formatNumber(c.manufacturingCost)),
+          'المواصفات',
+          'القطر، الطول',
+          16,
+          (p, _) => '${p.numberOfEnds} سلك',
+          (p, _) =>
+              '${formatCompact(p.wireDiameter)} مم، ${formatCompact(p.numberOfMeters)} متر'),
+      _Column(metal.label, 'التكلفة، الوزن', 15,
+          (_, c) => formatNumber(c.metalCost), (_, c) => _kg(c.metalWeight)),
+      _Column(
+          'البلاستيك',
+          'التكلفة، الوزن',
+          14,
+          (_, c) => formatNumber(c.plasticCost),
+          (p, _) => _kg(p.plasticWeight)),
+      _Column(
+          'الخامات',
+          'التكلفة، وزن اللفة',
+          15,
+          (_, c) => formatNumber(c.rawMaterialCost),
+          (p, _) => _kg(p.coilWeight)),
+      _Column(
+          'المصنعية',
+          'التكلفة، سعر الجدل',
+          15,
+          (_, c) => formatNumber(c.manufacturingCost),
+          (p, _) => '${formatNumber(p.twistingCostPerKg)} للكيلو'),
+      _Column('ثمن اللفة', 'بالفاتورة', 17, (_, c) => _egp(c.coilPrice),
+          (_, c) => _egp(c.coilPriceWithVat),
+          strong: true),
     ];
 
 /// The header stays in place while the rows scroll under it.
-class _ProductTable extends StatefulWidget {
+class _ProductTable extends StatelessWidget {
   const _ProductTable(
       {required this.products, required this.costOf, required this.metal});
   final List<Products> products;
@@ -318,90 +345,100 @@ class _ProductTable extends StatefulWidget {
   final CableMetal metal;
 
   @override
-  State<_ProductTable> createState() => _ProductTableState();
-}
-
-class _ProductTableState extends State<_ProductTable> {
-  final _sideways = ScrollController();
-
-  @override
-  void dispose() {
-    _sideways.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final columns = _columns(widget.metal);
-    final natural = columns.fold(0.0, (sum, c) => sum + c.width);
+    final columns = _columns(metal);
+    final roomy = MediaQuery.sizeOf(context).width >= 1100;
 
-    Widget row(String Function(_Column) text, {bool header = false}) => Row(
-          children: [
-            for (final column in columns)
-              Expanded(
-                flex: column.width.round(),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
-                  child: Text(
-                    text(column),
-                    textAlign:
-                        column.isText ? TextAlign.start : TextAlign.center,
-                    style: TextStyle(
-                      fontSize: header ? 13.5 : 14.5,
-                      height: 1.35,
-                      color: header ? Colors.white : EesColors.navy,
-                      fontWeight: header || column.strong
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                    ),
-                  ),
-                ),
-              ),
-          ],
+    Widget cell(_Column column, Widget main, Widget small) => Expanded(
+          flex: column.flex,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+                horizontal: roomy ? 10 : 5, vertical: roomy ? 11 : 9),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: column.isText
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
+              children: [main, small],
+            ),
+          ),
         );
+    Widget text(_Column column, String value, TextStyle style) => Text(value,
+        textAlign: column.isText ? TextAlign.start : TextAlign.center,
+        style: style);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: LayoutBuilder(
-        builder: (context, box) => Scrollbar(
-          controller: _sideways,
-          thumbVisibility: true,
-          child: SingleChildScrollView(
-            controller: _sideways,
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: math.max(natural, box.maxWidth),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Column(
-                    children: [
-                      ColoredBox(
-                        color: EesColors.navyLight,
-                        child: row((c) => c.title, header: true),
-                      ),
-                      Expanded(
-                        child: ListView.builder(
-                          itemCount: widget.products.length,
-                          itemBuilder: (_, i) {
-                            final product = widget.products[i];
-                            final cost = widget.costOf(product);
-                            return ColoredBox(
-                              color:
-                                  i.isOdd ? EesColors.surface : EesColors.card,
-                              child: row((c) => c.value(product, cost)),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          children: [
+            ColoredBox(
+              color: EesColors.navyLight,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final c in columns)
+                    cell(
+                      c,
+                      text(
+                          c,
+                          c.title,
+                          const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white)),
+                      text(
+                          c,
+                          c.subtitle,
+                          const TextStyle(
+                              fontSize: 12.5, color: Color(0xFFC3CEE6))),
+                    ),
+                ],
               ),
             ),
-          ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: products.length,
+                itemBuilder: (_, i) {
+                  final product = products[i];
+                  final cost = costOf(product);
+                  return ColoredBox(
+                    color: i.isOdd ? const Color(0xFFF8FAFD) : EesColors.card,
+                    child: Row(
+                      children: [
+                        for (final c in columns)
+                          cell(
+                            c,
+                            text(
+                                c,
+                                c.main(product, cost),
+                                TextStyle(
+                                    fontSize: c.strong
+                                        ? (roomy ? 17 : 15)
+                                        : (roomy ? 15 : 14),
+                                    height: 1.4,
+                                    color: EesColors.navy,
+                                    fontWeight: c.strong
+                                        ? FontWeight.w700
+                                        : (c.isText
+                                            ? FontWeight.w600
+                                            : FontWeight.w500))),
+                            text(
+                                c,
+                                c.small(product, cost),
+                                TextStyle(
+                                    fontSize: roomy ? 13.5 : 12.5,
+                                    height: 1.5,
+                                    color: EesColors.muted)),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
