@@ -29,6 +29,12 @@ The app is in Arabic and needs a staff account. To look around without one, [run
 
 ## Features
 
+### A loading screen with a spark
+
+A cloud strikes, and the lightning writes "ees".
+
+<img src="docs/images/loading.gif" alt="Animation: lightning from a cloud writes the letters ees, which become the company logo" width="620">
+
 ### Price every coil at today's prices
 
 Type the price per kilo of the metal and the plastic, and the table shows every saved product with and without 14% VAT. Search by code or description.

@@ -1,0 +1,51 @@
+/* Loading screen: a cloud, a lightning strike, and the strike writes "ees".
+   One pass takes 2.5 s; after that a spark keeps running along the letters. */
+html, body { margin: 0; height: 100%; background: #0F1B3D; }
+#splash {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+  background: #0F1B3D; transition: opacity .4s ease-out;
+}
+#splash.done { opacity: 0; pointer-events: none; }
+#splash svg { width: min(88vw, 520px); max-height: 82vh; overflow: visible; }
+
+#splash .cloud { animation: gather .5s ease-out both; }
+#splash .lit { opacity: 0; animation: lit .75s linear .15s both, rumble 3s linear 3s infinite; }
+#splash .bolt, #splash .branch {
+  fill: none; stroke-linejoin: round; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
+}
+#splash .bolt { animation: strike .55s linear .55s; }
+#splash .branch { animation: strike .4s linear .6s; }
+#splash .sky { opacity: 0; animation: flash .5s linear .62s both; }
+#splash .impact { opacity: 0; transform-origin: 92px 262px; animation: impact .6s ease-out .66s; }
+
+#splash .letters, #splash .hot, #splash .glow {
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+#splash .letters { stroke: #fff; stroke-width: 15; stroke-dasharray: 1 2; stroke-dashoffset: 1.1; animation: write 1.35s cubic-bezier(.45,.1,.4,1) .72s forwards; }
+#splash .hot { stroke: #F39A1E; stroke-width: 15; stroke-dasharray: .09 2; stroke-dashoffset: .09; opacity: 0; animation: lead 1.35s cubic-bezier(.45,.1,.4,1) .72s, run 1.7s ease-in-out 3s infinite; }
+#splash .glow { stroke: #FFC25E; stroke-width: 34; filter: blur(11px); stroke-dasharray: .07 2; stroke-dashoffset: .07; opacity: 0; animation: lead 1.35s cubic-bezier(.45,.1,.4,1) .72s, run 1.7s ease-in-out 3s infinite; }
+
+#splash .ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: bloom .45s cubic-bezier(.2,.8,.3,1) both; }
+#splash .ring:nth-child(1) { animation-delay: 1.75s; }
+#splash .ring:nth-child(2) { animation-delay: 1.85s; }
+#splash .ring:nth-child(3) { animation-delay: 1.95s; }
+#splash .name { fill: #fff; font: 600 17px "Segoe UI", system-ui, Arial, sans-serif; text-anchor: middle; animation: appear .4s ease-out 2.1s both; }
+
+@keyframes gather { from { opacity: 0; transform: translateX(-26px); } }
+@keyframes lit { 0%, 30%, 62% { opacity: 0; } 12%, 44% { opacity: .55; } 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rumble { 0%, 8%, 15%, 100% { opacity: 0; } 4% { opacity: .5; } 11% { opacity: .8; } }
+@keyframes strike { 0% { opacity: 1; stroke-dashoffset: 1; } 22% { opacity: 1; stroke-dashoffset: 0; } 34% { opacity: .35; } 44% { opacity: 1; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes flash { 0%, 100% { opacity: 0; } 15% { opacity: .5; } 30% { opacity: .12; } 42% { opacity: .35; } }
+@keyframes impact { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes write { to { stroke-dashoffset: 0; } }
+@keyframes lead { 0%, 92% { opacity: 1; } 100% { opacity: 0; stroke-dashoffset: -.94; } }
+@keyframes run { 0% { opacity: 0; stroke-dashoffset: .09; } 12%, 85% { opacity: 1; } 100% { opacity: 0; stroke-dashoffset: -.95; } }
+@keyframes bloom { from { opacity: 0; transform: scale(.6); } to { opacity: 1; } }
+@keyframes appear { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #splash *, #splash { animation: none !important; transition: none; }
+  #splash .letters { stroke-dashoffset: 0; }
+  #splash .ring { opacity: 1; }
+}
