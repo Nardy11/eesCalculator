@@ -1,0 +1,40 @@
+/* The sign-in form is made of real page elements on the web, see
+   lib/Front End/widgets/login_form_web.dart. */
+@font-face { font-family: EesArabic; font-weight: 400; src: url(assets/assets/fonts/IBMPlexSansArabic-Regular.ttf); }
+@font-face { font-family: EesArabic; font-weight: 600; src: url(assets/assets/fonts/IBMPlexSansArabic-SemiBold.ttf); }
+
+#ees-login, #ees-login * { box-sizing: border-box; font-family: EesArabic, system-ui, sans-serif; }
+#ees-login { height: 100%; margin: 0; direction: rtl; color: #0F1B3D; text-align: right; }
+#ees-login label { display: block; height: 28px; font-size: 15px; font-weight: 600; line-height: 22px; }
+#ees-login .box { position: relative; height: 50px; }
+#ees-login input {
+  width: 100%; height: 50px; padding: 0 14px; direction: ltr; text-align: left;
+  font-size: 17px; color: inherit; background: #fff;
+  border: 1px solid #B4C0D6; border-radius: 10px; outline: none;
+}
+#ees-login input::placeholder { color: #6B7691; opacity: 1; }
+#ees-login input:focus { border: 2px solid #2B4FA3; padding: 0 13px; }
+#ees-login input[aria-invalid=true] { border-color: #B3261E; }
+#ees-login input[name=password] { padding-right: 54px; }
+#ees-login .eye {
+  position: absolute; top: 1px; right: 1px; width: 48px; height: 48px; padding: 12px;
+  color: #55617E; background: none; border: 0; border-radius: 9px; cursor: pointer;
+}
+#ees-login .eye svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#ees-login .eye .slash { display: none; }
+#ees-login .eye[aria-pressed=true] .slash { display: inline; }
+#ees-login .error { height: 24px; font-size: 13px; line-height: 22px; color: #B3261E; }
+#ees-login .problem { display: flex; align-items: center; height: 46px; font-size: 15px; line-height: 21px; color: #B3261E; }
+#ees-login .submit {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; height: 50px; font-size: 16px; font-weight: 600; color: #0F1B3D;
+  background: #F39A1E; border: 0; border-radius: 10px; cursor: pointer; transition: background .15s;
+}
+#ees-login .submit:hover { background: #E08B12; }
+#ees-login .submit:disabled { background: #F7D6A2; cursor: default; }
+#ees-login .submit:disabled::before {
+  content: ""; width: 18px; height: 18px; border: 2.4px solid #0F1B3D; border-top-color: transparent;
+  border-radius: 50%; animation: ees-turn .8s linear infinite;
+}
+#ees-login button:focus-visible { outline: 3px solid #2B4FA3; outline-offset: 2px; }
+@keyframes ees-turn { to { transform: rotate(1turn); } }

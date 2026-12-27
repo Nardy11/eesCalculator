@@ -109,6 +109,15 @@ field. Never read or write it.
 - `CableArt` replaces a background picture. It loops only on the login page.
 - Animations must check `MediaQuery.disableAnimationsOf`. `main.dart` adds the
   browser's setting, which Flutter does not read on the web.
+- **Loading screen:** `web/index.html` and `web/splash.css`. It stays until
+  `endSplash()` is called from `start_page.dart`, and at least until the strike
+  has finished.
+- **Login form:** on the web it is a real page form (`login_form_web.dart`,
+  `web/login.css`), because Flutter's own fields pull the cursor back when a
+  password manager or a phone keyboard moves it. A listener in `web/index.html`
+  keeps its keys away from Flutter and must stay above `flutter_bootstrap.js`.
+  Other platforms and the tests use `login_form_flutter.dart`, so check changes
+  to the web form in a browser.
 - Do not put `dir="rtl"` on `web/index.html`. It moves Flutter's real input boxes
   off the screen and breaks password managers and screen readers.
 - Text is short, plain Arabic. Errors say what to do next.

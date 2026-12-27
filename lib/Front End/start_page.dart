@@ -4,6 +4,7 @@ import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
 import 'package:ees_calculator/Front%20End/widgets/app_services.dart';
 import 'package:ees_calculator/Front%20End/widgets/feedback.dart';
 import 'package:ees_calculator/Front%20End/widgets/page_frame.dart';
+import 'package:ees_calculator/Front%20End/widgets/splash.dart';
 import 'package:flutter/material.dart';
 
 /// Connects to Firebase, then opens the home page for someone who is still
@@ -33,6 +34,7 @@ class _StartPageState extends State<StartPage> {
     } catch (e) {
       debugPrint('Start failed: $e');
       if (mounted) setState(() => _failed = true);
+      endSplash();
       return;
     }
     Widget next = const LoginPage();
@@ -46,6 +48,8 @@ class _StartPageState extends State<StartPage> {
     }
     if (!mounted) return;
     Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => next));
+    // After the new page has been drawn behind the loading screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) => endSplash());
   }
 
   @override
