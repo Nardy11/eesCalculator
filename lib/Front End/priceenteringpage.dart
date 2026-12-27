@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
 import 'package:ees_calculator/Front%20End/pricetablepage.dart';
@@ -53,8 +54,9 @@ class _PriceEnteringPageState extends State<PriceEnteringPage> {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-        title: 'أسعار الخامات',
-        subtitle: 'منتجات ${widget.metal.label}',
+        title: tr('أسعار الخامات', 'Material prices'),
+        subtitle: tr(
+            'منتجات ${widget.metal.label}', '${widget.metal.label} products'),
         metal: widget.metal,
         child: PageBody(
           maxWidth: 460,
@@ -63,25 +65,28 @@ class _PriceEnteringPageState extends State<PriceEnteringPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('أسعار اليوم للكيلو',
-                    style:
-                        TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                const Text('تُستخدم في حساب كل الأسعار التالية.',
+                Text(tr('أسعار اليوم للكيلو', 'Today\'s prices per kg'),
+                    style: const TextStyle(
+                        fontSize: 24, fontWeight: FontWeight.w700)),
+                Text(
+                    tr('تُستخدم في حساب كل الأسعار التالية.',
+                        'Used to calculate all the prices that follow.'),
                     style: TextStyle(fontSize: 16, color: EesColors.muted)),
                 const SizedBox(height: 22),
                 LabelledField.number(
                   key: const Key('metalPrice'),
-                  label: 'سعر ${widget.metal.label}',
+                  label: tr('سعر ${widget.metal.label}',
+                      '${widget.metal.label} price'),
                   controller: _metalPrice,
-                  unit: 'جنيه للكيلو',
+                  unit: tr('جنيه للكيلو', 'EGP per kg'),
                   validator: numberRule(),
                 ),
                 const SizedBox(height: 18),
                 LabelledField.number(
                   key: const Key('plasticPrice'),
-                  label: 'سعر البلاستيك',
+                  label: tr('سعر البلاستيك', 'Plastic price'),
                   controller: _plasticPrice,
-                  unit: 'جنيه للكيلو',
+                  unit: tr('جنيه للكيلو', 'EGP per kg'),
                   validator: numberRule(allowZero: true),
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _openTable(),
@@ -90,12 +95,12 @@ class _PriceEnteringPageState extends State<PriceEnteringPage> {
                 FilledButton(
                   onPressed: _openTable,
                   style: boltButton,
-                  child: const Text('عرض جدول الأسعار'),
+                  child: Text(tr('عرض جدول الأسعار', 'Show the price table')),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton(
                   onPressed: _openNewProduct,
-                  child: const Text('إضافة منتج جديد'),
+                  child: Text(tr('إضافة منتج جديد', 'Add a new product')),
                 ),
               ],
             ),

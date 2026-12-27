@@ -1,5 +1,7 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
+import 'package:ees_calculator/Front%20End/widgets/name_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -76,19 +78,35 @@ class LabelledField extends StatelessWidget {
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ExcludeSemantics(
-            child: Text(label,
-                style: const TextStyle(
-                    fontSize: 15, height: 1.5, fontWeight: FontWeight.w600)),
-          ),
-          const SizedBox(height: 6),
-          Semantics(
-            label: unit == null ? label : '$label، $unit',
-            child: TextFormField(
+  Widget build(BuildContext context) {
+    // Digits start on the left in both languages, so the unit goes on the
+    // right: that is the start of the field in Arabic and the end in English.
+    final unitAtEnd =
+        unit != null && Directionality.of(context) == TextDirection.ltr;
+    final unitText = unit == null
+        ? null
+        : Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 14),
+            child: ExcludeSemantics(
+              child: Text(unit!,
+                  style: TextStyle(fontSize: 14, color: EesColors.muted)),
+            ),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(
+          child: Text(label,
+              style: const TextStyle(
+                  fontSize: 15, height: 1.5, fontWeight: FontWeight.w600)),
+        ),
+        const SizedBox(height: 6),
+        Semantics(
+          label: unit == null ? label : tr('$label، $unit', '$label, $unit'),
+          child: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => TextFormField(
               controller: controller,
               focusNode: focusNode,
               enabled: enabled,
@@ -98,10 +116,13 @@ class LabelledField extends StatelessWidget {
               textInputAction: textInputAction,
               keyboardType: keyboardType,
               inputFormatters: inputFormatters,
-              textDirection: textDirection,
-              textAlign: textDirection == TextDirection.ltr
+              // A name follows its own direction, on the side where the page
+              // starts.
+              textDirection: textDirection ?? directionOf(controller.text),
+              textAlign: textDirection == TextDirection.ltr ||
+                      Directionality.of(context) == TextDirection.ltr
                   ? TextAlign.left
-                  : TextAlign.start,
+                  : TextAlign.right,
               autofillHints: autofillHints,
               obscureText: obscureText,
               maxLines: maxLines,
@@ -111,28 +132,19 @@ class LabelledField extends StatelessWidget {
                 hintText: hint,
                 helperText: helper,
                 helperMaxLines: 3,
-                helperStyle:
-                    const TextStyle(fontSize: 13, color: EesColors.muted),
-                suffixIcon: suffixIcon,
-                // In this right-to-left layout the prefix sits on the right,
-                // away from the digits.
-                prefixIcon: unit == null
-                    ? null
-                    : Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                            start: 14, end: 10),
-                        child: ExcludeSemantics(
-                          child: Text(unit!,
-                              style: const TextStyle(
-                                  fontSize: 14, color: EesColors.muted)),
-                        ),
-                      ),
+                helperStyle: TextStyle(fontSize: 13, color: EesColors.muted),
+                suffixIcon: suffixIcon ?? (unitAtEnd ? unitText : null),
+                suffixIconConstraints:
+                    unitAtEnd ? const BoxConstraints() : null,
+                prefixIcon: unitAtEnd ? null : unitText,
                 prefixIconConstraints: const BoxConstraints(),
               ),
             ),
           ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 }
 
 /// Digits in any of the supported scripts, plus decimal marks.
@@ -147,12 +159,18 @@ FormFieldValidator<String> numberRule({
 }) =>
     (text) {
       final input = text?.trim() ?? '';
-      if (input.isEmpty) return optional ? null : 'اكتب رقمًا';
-      final value = parseNumber(input);
-      if (value == null) return 'الرقم غير صحيح';
-      if (whole && parseWholeNumber(input) == null) {
-        return 'اكتب رقمًا صحيحًا بدون كسور';
+      if (input.isEmpty) {
+        return optional ? null : tr('اكتب رقمًا', 'Enter a number');
       }
-      if (!allowZero && value <= 0) return 'اكتب رقمًا أكبر من صفر';
+      final value = parseNumber(input);
+      if (value == null) {
+        return tr('الرقم غير صحيح', 'This number is not valid');
+      }
+      if (whole && parseWholeNumber(input) == null) {
+        return tr('اكتب رقمًا صحيحًا بدون كسور', 'Enter a whole number');
+      }
+      if (!allowZero && value <= 0) {
+        return tr('اكتب رقمًا أكبر من صفر', 'Enter a number above zero');
+      }
       return null;
     };

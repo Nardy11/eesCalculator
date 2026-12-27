@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Controllers/user_controller.dart';
 import 'package:ees_calculator/Front%20End/selectionpage.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
@@ -5,6 +6,7 @@ import 'package:ees_calculator/Front%20End/widgets/app_services.dart';
 import 'package:ees_calculator/Front%20End/widgets/cable_art.dart';
 import 'package:ees_calculator/Front%20End/widgets/login_form.dart';
 import 'package:ees_calculator/Front%20End/widgets/page_frame.dart';
+import 'package:ees_calculator/Front%20End/widgets/settings_menu.dart';
 import 'package:flutter/material.dart';
 
 class LoginPage extends StatefulWidget {
@@ -32,15 +34,20 @@ class _LoginPageState extends State<LoginPage> {
       debugPrint('Sign-in failed: ${e.runtimeType}');
       final problem = e is SignInException ? e.problem : SignInProblem.network;
       return switch (problem) {
-        SignInProblem.wrongDetails =>
-          'البريد الإلكتروني أو كلمة السر غير صحيحة.',
-        SignInProblem.tooManyAttempts =>
-          'محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.',
-        SignInProblem.network =>
-          'تعذر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.',
-        SignInProblem.noProfile =>
-          'هذا الحساب غير مفعّل في النظام. تواصل مع المسؤول.',
-        SignInProblem.other => 'تعذر تسجيل الدخول. حاول مرة أخرى.',
+        SignInProblem.wrongDetails => tr(
+            'البريد الإلكتروني أو كلمة السر غير صحيحة.',
+            'The email or password is wrong.'),
+        SignInProblem.tooManyAttempts => tr(
+            'محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.',
+            'Too many attempts. Wait a few minutes and try again.'),
+        SignInProblem.network => tr(
+            'تعذر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.',
+            'Could not connect. Check your internet and try again.'),
+        SignInProblem.noProfile => tr(
+            'هذا الحساب غير مفعّل في النظام. تواصل مع المسؤول.',
+            'This account is not set up yet. Contact your administrator.'),
+        SignInProblem.other => tr('تعذر تسجيل الدخول. حاول مرة أخرى.',
+            'Could not sign in. Try again.'),
       };
     }
   }
@@ -86,6 +93,15 @@ class _LoginPageState extends State<LoginPage> {
               },
             ),
           ),
+          SafeArea(
+            child: Align(
+              alignment: AlignmentDirectional.topEnd,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: HeaderMenu.settings(),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -125,15 +141,20 @@ class _LoginPageState extends State<LoginPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (!compact) ...[
-                      const Text('حاسبة تكلفة الكابلات',
-                          style: TextStyle(
+                      Text(tr('حاسبة تكلفة الكابلات', 'Cable cost calculator'),
+                          style: const TextStyle(
                               fontSize: 24, fontWeight: FontWeight.w700)),
-                      const Text('سجّل الدخول لحساب الأسعار وإصدار التقارير.',
+                      Text(
+                          tr('سجّل الدخول لحساب الأسعار وإصدار التقارير.',
+                              'Sign in to calculate prices and create reports.'),
                           style:
                               TextStyle(fontSize: 15, color: EesColors.muted)),
                       const SizedBox(height: 22),
                     ],
-                    LoginForm(key: const ValueKey('login'), onSubmit: _signIn),
+                    LoginForm(
+                        // Another language needs a new page form.
+                        key: ValueKey(AppSettings.instance.language),
+                        onSubmit: _signIn),
                   ],
                 ),
               ),

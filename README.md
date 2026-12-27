@@ -25,7 +25,7 @@ Today's copper, aluminium and plastic prices in. Coil prices, order costs and br
 حاسبة تكلفة الكابلات لشركة El Masria Electrical Solutions. اكتب أسعار النحاس والألومنيوم والبلاستيك اليوم، لتعرف ثمن كل لفة وتكلفة طلبات العملاء، ثم أصدر عرض السعر بصيغة PDF أو Word بشعار الشركة.
 </p>
 
-The app is in Arabic and needs a staff account. To look around without one, [run it with sample data](#try-it-with-sample-data).
+The app works in Arabic and English, in light and dark mode, and needs a staff account. To look around without one, [run it with sample data](#try-it-with-sample-data).
 
 ## Features
 
@@ -58,6 +58,12 @@ Choose saved products, add a new one to the catalogue on the spot, or type a lin
 Select one order to copy it, or several to combine them. Each product is added once. If it was in only one of the orders, it keeps its quantity. If it was in more than one, you choose, with the old quantities one tap away.
 
 <img src="docs/images/orders.png" alt="List of saved customer orders with three selected" width="860">
+
+### Arabic or English, light or dark
+
+Switch either one from the menu in the corner of any page, without losing what you typed. The choice is remembered on your device. Product and customer names stay as you wrote them, and each report can be made in either language.
+
+<img src="docs/images/english-dark.png" alt="The price table in English and dark mode" width="860">
 
 ### Use it on a phone
 

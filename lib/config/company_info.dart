@@ -1,3 +1,5 @@
+import 'package:ees_calculator/config/app_settings.dart';
+
 /// Company details printed on every report.
 ///
 /// Fill in the empty values to show them in the report footer. Empty values
@@ -13,10 +15,10 @@ abstract final class CompanyInfo {
 
   /// Label and value of each detail that has been filled in.
   static List<(String, String)> get details => [
-        ('هاتف', phone),
-        ('العنوان', address),
-        ('البريد الإلكتروني', email),
-        ('الموقع', website),
-        ('الرقم الضريبي', taxNumber),
+        (tr('هاتف', 'Phone'), phone),
+        (tr('العنوان', 'Address'), address),
+        (tr('البريد الإلكتروني', 'Email'), email),
+        (tr('الموقع', 'Website'), website),
+        (tr('الرقم الضريبي', 'Tax number'), taxNumber),
       ].where((detail) => detail.$2.isNotEmpty).toList();
 }

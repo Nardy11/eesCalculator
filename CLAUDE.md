@@ -1,6 +1,6 @@
 # EES Calculator
 
-Arabic, right-to-left Flutter app that El Masria Electrical Solutions uses to
+Flutter app in Arabic and English, with light and dark mode, that El Masria Electrical Solutions uses to
 price copper and aluminium cable. Staff sign in, type today's material prices,
 and either see the price of every saved coil or cost a customer order. Both can
 be exported as branded PDF or Word reports. Web is the main target; the other
@@ -53,8 +53,31 @@ they use sample data and need updating when a page changes.
 - `lib/Front End/widgets/`: shared pieces. `app_services.dart` passes services
   to pages so tests can use the fakes in `test/support/fakes.dart`.
 - `lib/config/company_info.dart`: company details printed on reports.
+- `lib/config/app_settings.dart`: language and dark mode, and `tr()`.
 
 The folder names contain spaces, so imports use `%20`.
+
+## Languages and dark mode
+
+- Write every text people read as `tr('عربي', 'English')`. A test walks through
+  all pages in English and fails if any Arabic is left. Product and customer names
+  are never translated; show them with `NameText`, which keeps an Arabic name
+  readable on an English page.
+- `EesColors` getters follow dark mode. Texts and colours are read while building,
+  and `EesApp` rebuilds every page when a setting changes, so do not store either
+  of them in a field or a `const`.
+- The web login form has its own colours in `web/login.css`. Keep both in step.
+- Reports have their own language, chosen in the export window, and always use
+  light colours. `inLanguage` sets it while a report is built.
+- Settings are kept in the browser's `localStorage` directly. A plugin was tried
+  and was silently missing from cached builds.
+
+## Going back in the browser
+
+`widgets/browser_web.dart` gives every page and dialog its own history entry, so
+swiping back goes back one page. Flutter's own history is off, because it keeps one
+entry for the whole app and browsers can skip it and leave the site. Open pages with
+`Navigator.push` as usual. Going back from the first page leaves the site.
 
 ## Formulas
 
@@ -146,4 +169,5 @@ field. Never read or write it.
   to the web form in a browser.
 - Do not put `dir="rtl"` on `web/index.html`. It moves Flutter's real input boxes
   off the screen and breaks password managers and screen readers.
-- Text is short, plain Arabic. Errors say what to do next.
+- Text is short and plain in both languages. Errors say what to do next.
+- No yellow backgrounds. Notes inside a page use `EesColors.tint`.

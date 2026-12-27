@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Front%20End/log_in.dart';
 import 'package:ees_calculator/Front%20End/selectionpage.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
@@ -57,27 +58,28 @@ class _StartPageState extends State<StartPage> {
       ? Scaffold(
           body: EmptyState(
             icon: Icons.cloud_off_outlined,
-            title: 'تعذر الاتصال',
-            body: 'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.',
-            actionLabel: 'إعادة المحاولة',
+            title: tr('تعذر الاتصال', 'Could not connect'),
+            body: tr('تحقق من اتصال الإنترنت ثم حاول مرة أخرى.',
+                'Check your internet connection and try again.'),
+            actionLabel: tr('إعادة المحاولة', 'Try again'),
             onAction: _start,
           ),
         )
-      : const Scaffold(
+      : Scaffold(
           backgroundColor: EesColors.navy,
           body: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                EesLogo(width: 240),
-                SizedBox(height: 28),
+                const EesLogo(width: 240),
+                const SizedBox(height: 28),
                 SizedBox(
                   width: 160,
                   child: LinearProgressIndicator(
                     minHeight: 3,
                     color: EesColors.bolt,
                     backgroundColor: EesColors.navyLight,
-                    semanticsLabel: 'جارٍ التحميل',
+                    semanticsLabel: tr('جارٍ التحميل', 'Loading'),
                   ),
                 ),
               ],

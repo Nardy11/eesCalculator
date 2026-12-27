@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
@@ -79,7 +80,8 @@ class _ProductAddingPageState extends State<ProductAddingPage> {
   Future<void> _save() async {
     if (_busy) return;
     if (!_formKey.currentState!.validate()) {
-      showMessage(context, 'راجع الحقول المظللة بالأحمر.',
+      showMessage(context,
+          tr('راجع الحقول المظللة بالأحمر.', 'Check the fields marked in red.'),
           kind: MessageKind.error);
       return;
     }
@@ -115,17 +117,21 @@ class _ProductAddingPageState extends State<ProductAddingPage> {
         setState(() => _busy = false);
         final replace = await confirm(
           context,
-          title: 'الكود $code مستخدم بالفعل',
-          body: 'المنتج الحالي: ${existing.productDescription} '
-              '(${existing.metal.label}). هل تريد استبداله؟',
-          confirmLabel: 'استبدال المنتج',
+          title: tr('الكود $code مستخدم بالفعل', 'Code $code is already used'),
+          body: tr(
+              'المنتج الحالي: \u2068${existing.productDescription}\u2069 '
+                  '(${existing.metal.label}). هل تريد استبداله؟',
+              'Current product: \u2068${existing.productDescription}\u2069 '
+                  '(${existing.metal.label}). Replace it?'),
+          confirmLabel: tr('استبدال المنتج', 'Replace product'),
         );
         if (!replace || !mounted) return;
         setState(() => _busy = true);
       }
       await service.saveProduct(product).timeout(limit);
       if (!mounted) return;
-      showMessage(context, 'تم حفظ المنتج $code.', kind: MessageKind.success);
+      showMessage(context, tr('تم حفظ المنتج $code.', 'Saved product $code.'),
+          kind: MessageKind.success);
       if (widget.closeAfterSaving) {
         Navigator.pop(context, product);
         return;
@@ -141,7 +147,9 @@ class _ProductAddingPageState extends State<ProductAddingPage> {
       debugPrint('Saving a product failed: $e');
       if (mounted) {
         showMessage(
-            context, 'لم يتم تأكيد الحفظ. تحقق من الاتصال ثم حاول مرة أخرى.',
+            context,
+            tr('لم يتم تأكيد الحفظ. تحقق من الاتصال ثم حاول مرة أخرى.',
+                'Saving was not confirmed. Check your connection and try again.'),
             kind: MessageKind.error);
       }
     } finally {
@@ -153,7 +161,7 @@ class _ProductAddingPageState extends State<ProductAddingPage> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 960;
     return PageFrame(
-      title: 'إضافة منتج جديد',
+      title: tr('إضافة منتج جديد', 'Add a new product'),
       subtitle: widget.metal.label,
       metal: widget.metal,
       bottomBar: wide ? null : _bottomBar(),
@@ -193,97 +201,103 @@ class _ProductAddingPageState extends State<ProductAddingPage> {
     );
   }
 
-  Widget _saveButton() =>
-      BusyButton(label: 'حفظ المنتج', busy: _busy, onPressed: _save);
+  Widget _saveButton() => BusyButton(
+      label: tr('حفظ المنتج', 'Save product'), busy: _busy, onPressed: _save);
 
   Widget _fields() {
     void refresh(String _) => setState(() {});
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _GroupTitle('المنتج'),
+        _GroupTitle(tr('المنتج', 'Product')),
         _FieldRow(
           LabelledField(
             key: const Key('code'),
-            label: 'كود',
+            label: tr('كود', 'Code'),
             controller: _code,
             validator: (value) {
               final text = value?.trim() ?? '';
-              if (text.isEmpty) return 'اكتب كود المنتج';
+              if (text.isEmpty) {
+                return tr('اكتب كود المنتج', 'Enter a product code');
+              }
               // Limits of a Firestore document ID.
               if (text.contains('/') ||
                   text == '.' ||
                   text == '..' ||
                   text.startsWith('__')) {
-                return 'الكود لا يقبل / ولا يبدأ بـ __';
+                return tr('الكود لا يقبل / ولا يبدأ بـ __',
+                    'The code cannot contain / or start with __');
               }
               return null;
             },
           ),
           LabelledField(
             key: const Key('description'),
-            label: 'وصف الصنف',
+            label: tr('وصف الصنف', 'Description'),
             controller: _description,
-            validator: (value) =>
-                (value ?? '').trim().isEmpty ? 'اكتب وصف الصنف' : null,
+            validator: (value) => (value ?? '').trim().isEmpty
+                ? tr('اكتب وصف الصنف', 'Enter a description')
+                : null,
           ),
           secondFlex: 2,
         ),
-        const _GroupTitle('الموصل'),
+        _GroupTitle(tr('الموصل', 'Conductor')),
         _FieldRow(
           LabelledField.number(
             key: const Key('diameter'),
-            label: 'قطر السلك',
+            label: tr('قطر السلك', 'Wire diameter'),
             controller: _diameter,
-            unit: 'مم',
+            unit: tr('مم', 'mm'),
             validator: numberRule(),
             onChanged: refresh,
           ),
           LabelledField.number(
             key: const Key('ends'),
-            label: 'عدد الأطراف',
+            label: tr('عدد الأطراف', 'Number of ends'),
             controller: _ends,
-            unit: 'سلك',
+            unit: tr('سلك', 'wires'),
             validator: numberRule(whole: true),
             onChanged: refresh,
           ),
         ),
         LabelledField.number(
           key: const Key('metres'),
-          label: 'عدد الأمتار',
+          label: tr('عدد الأمتار', 'Length (m)'),
           controller: _metres,
-          unit: 'متر',
-          helper: 'اكتب الطول الفعلي، مثلًا 100 للفة طولها 100 متر.',
+          unit: tr('متر', 'm'),
+          helper: tr('اكتب الطول الفعلي، مثلًا 100 للفة طولها 100 متر.',
+              'Enter the real length, for example 100 for a 100 m coil.'),
           validator: numberRule(),
           onChanged: refresh,
         ),
         const SizedBox(height: 16),
-        const _GroupTitle('البلاستيك والتصنيع'),
+        _GroupTitle(tr('البلاستيك والتصنيع', 'Plastic and manufacturing')),
         _FieldRow(
           LabelledField.number(
             key: const Key('plasticWeight'),
-            label: 'وزن البلاستيك في اللفة',
+            label: tr('وزن البلاستيك في اللفة', 'Plastic weight per coil'),
             controller: _plasticWeight,
-            unit: 'كجم',
+            unit: tr('كجم', 'kg'),
             validator: numberRule(allowZero: true),
             onChanged: refresh,
           ),
           LabelledField.number(
             key: const Key('twistingCost'),
-            label: 'تكلفة الجدل للكيلو',
+            label: tr('تكلفة الجدل للكيلو', 'Twisting cost per kg'),
             controller: _twistingCost,
-            unit: 'جنيه',
+            unit: tr('جنيه', 'EGP'),
             validator: numberRule(allowZero: true),
             onChanged: refresh,
           ),
         ),
         LabelledField.number(
           key: const Key('coilWeight'),
-          label: 'وزن اللفة (اختياري)',
+          label: tr('وزن اللفة (اختياري)', 'Coil weight (optional)'),
           controller: _coilWeight,
-          unit: 'كجم',
-          helper:
+          unit: tr('كجم', 'kg'),
+          helper: tr(
               'اتركه فارغًا ليُحسب من وزن ${widget.metal.label} والبلاستيك.',
+              'Leave empty to add up the ${widget.metal.label.toLowerCase()} and plastic weights.'),
           validator: numberRule(optional: true),
           onChanged: refresh,
           textInputAction: TextInputAction.done,
@@ -294,7 +308,8 @@ class _ProductAddingPageState extends State<ProductAddingPage> {
 
   Widget _breakdown() {
     final cost = _cost;
-    String money(double value) => '${formatNumber(value)} ج.م';
+    String money(double value) =>
+        tr('${formatNumber(value)} ج.م', 'EGP ${formatNumber(value)}');
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -305,25 +320,38 @@ class _ProductAddingPageState extends State<ProductAddingPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('ثمن اللفة',
+          Text(tr('ثمن اللفة', 'Coil price'),
               style: TextStyle(fontSize: 15, color: EesColors.muted)),
           AnimatedNumber(cost.coilPrice,
-              unit: 'ج.م',
+              unit: tr('ج.م', 'EGP'),
               style: const TextStyle(
                   fontSize: 34, height: 1.3, fontWeight: FontWeight.w700)),
-          ValueLine('بالفاتورة (ضريبة 14%)', money(cost.coilPriceWithVat),
+          ValueLine(tr('بالفاتورة (ضريبة 14%)', 'With VAT (14%)'),
+              money(cost.coilPriceWithVat),
               strong: true),
           const Divider(height: 24),
           ValueLine(
-              'سعر ${widget.metal.label} للكيلو', money(widget.metalPrice)),
-          ValueLine('سعر البلاستيك للكيلو', money(widget.plasticPrice)),
+              tr('سعر ${widget.metal.label} للكيلو',
+                  '${widget.metal.label} price per kg'),
+              money(widget.metalPrice)),
+          ValueLine(tr('سعر البلاستيك للكيلو', 'Plastic price per kg'),
+              money(widget.plasticPrice)),
           const Divider(height: 24),
-          ValueLine('وزن ${widget.metal.label}',
-              '${formatNumber(cost.metalWeight)} كجم'),
-          ValueLine('وزن اللفة', '${formatNumber(_coilWeightOrSum)} كجم'),
-          ValueLine('تكلفة ${widget.metal.label}', money(cost.metalCost)),
-          ValueLine('تكلفة البلاستيك', money(cost.plasticCost)),
-          ValueLine('المصنعية', money(cost.manufacturingCost)),
+          ValueLine(
+              tr('وزن ${widget.metal.label}', '${widget.metal.label} weight'),
+              tr('${formatNumber(cost.metalWeight)} كجم',
+                  '${formatNumber(cost.metalWeight)} kg')),
+          ValueLine(
+              tr('وزن اللفة', 'Coil weight'),
+              tr('${formatNumber(_coilWeightOrSum)} كجم',
+                  '${formatNumber(_coilWeightOrSum)} kg')),
+          ValueLine(
+              tr('تكلفة ${widget.metal.label}', '${widget.metal.label} cost'),
+              money(cost.metalCost)),
+          ValueLine(
+              tr('تكلفة البلاستيك', 'Plastic cost'), money(cost.plasticCost)),
+          ValueLine(
+              tr('المصنعية', 'Manufacturing'), money(cost.manufacturingCost)),
         ],
       ),
     );
@@ -342,11 +370,11 @@ class _ProductAddingPageState extends State<ProductAddingPage> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('ثمن اللفة',
+                      Text(tr('ثمن اللفة', 'Coil price'),
                           style:
                               TextStyle(fontSize: 13, color: EesColors.muted)),
                       AnimatedNumber(_cost.coilPrice,
-                          unit: 'ج.م',
+                          unit: tr('ج.م', 'EGP'),
                           style: const TextStyle(
                               fontSize: 21, fontWeight: FontWeight.w700)),
                     ],
@@ -371,10 +399,10 @@ class _GroupTitle extends StatelessWidget {
         child: Semantics(
           header: true,
           child: Text(text,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
-                  color: EesColors.blue)),
+                  color: EesColors.accent)),
         ),
       );
 }

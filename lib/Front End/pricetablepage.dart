@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
@@ -7,6 +8,7 @@ import 'package:ees_calculator/Front%20End/widgets/app_services.dart';
 import 'package:ees_calculator/Front%20End/widgets/export_sheet.dart';
 import 'package:ees_calculator/Front%20End/widgets/feedback.dart';
 import 'package:ees_calculator/Front%20End/widgets/page_frame.dart';
+import 'package:ees_calculator/Front%20End/widgets/name_text.dart';
 import 'package:flutter/material.dart';
 
 /// Every saved product with its price at today's material prices.
@@ -98,9 +100,13 @@ class _PriceTablePageState extends State<PriceTablePage> {
     final visible = _visible;
     final side = phone ? 16.0 : 24.0;
     return PageFrame(
-      title: 'أسعار منتجات ${widget.metal.label}',
-      subtitle: '${widget.metal.label} ${formatNumber(widget.metalPrice)}، '
-          'البلاستيك ${formatNumber(widget.plasticPrice)} ج.م',
+      title: tr('أسعار منتجات ${widget.metal.label}',
+          '${widget.metal.label} product prices'),
+      subtitle: tr(
+          '${widget.metal.label} ${formatNumber(widget.metalPrice)}، '
+              'البلاستيك ${formatNumber(widget.plasticPrice)} ج.م',
+          '${widget.metal.label} ${formatNumber(widget.metalPrice)}, '
+              'plastic ${formatNumber(widget.plasticPrice)} EGP'),
       metal: widget.metal,
       child: Padding(
         padding: EdgeInsets.fromLTRB(side, phone ? 14 : 20, side, 0),
@@ -123,19 +129,21 @@ class _PriceTablePageState extends State<PriceTablePage> {
       onChanged: (_) => setState(() {}),
       style: const TextStyle(fontSize: 16),
       decoration: InputDecoration(
-        hintText: 'ابحث بالكود أو الوصف',
+        hintText: tr('ابحث بالكود أو الوصف', 'Search by code or description'),
         prefixIcon: const Icon(Icons.search),
         suffixIcon: _search.text.isEmpty
             ? null
             : IconButton(
-                tooltip: 'مسح البحث',
+                tooltip: tr('مسح البحث', 'Clear search'),
                 icon: const Icon(Icons.close),
                 onPressed: () => setState(_search.clear),
               ),
       ),
     );
     final export = BusyButton(
-      label: phone ? 'تصدير' : 'تصدير PDF أو Word',
+      label: phone
+          ? tr('تصدير', 'Export')
+          : tr('تصدير PDF أو Word', 'Export PDF or Word'),
       icon: Icons.download,
       onPressed: visible.isEmpty ? null : () => _export(visible),
     );
@@ -149,7 +157,8 @@ class _PriceTablePageState extends State<PriceTablePage> {
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            'كل الأصناف، محسوبة كأنها من ${widget.metal.label}',
+            tr('كل الأصناف، محسوبة كأنها من ${widget.metal.label}',
+                'All products, priced as ${widget.metal.label.toLowerCase()}'),
             style: const TextStyle(fontSize: 14),
           ),
         ),
@@ -176,9 +185,10 @@ class _PriceTablePageState extends State<PriceTablePage> {
     if (_failed) {
       return EmptyState(
         icon: Icons.cloud_off_outlined,
-        title: 'تعذر تحميل المنتجات',
-        body: 'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.',
-        actionLabel: 'إعادة المحاولة',
+        title: tr('تعذر تحميل المنتجات', 'Could not load the products'),
+        body: tr('تحقق من اتصال الإنترنت ثم حاول مرة أخرى.',
+            'Check your internet connection and try again.'),
+        actionLabel: tr('إعادة المحاولة', 'Try again'),
         onAction: _load,
       );
     }
@@ -187,14 +197,17 @@ class _PriceTablePageState extends State<PriceTablePage> {
       return _search.text.trim().isEmpty
           ? EmptyState(
               icon: Icons.inventory_2_outlined,
-              title: 'لا توجد منتجات ${widget.metal.label} بعد',
-              body: 'ارجع إلى أسعار الخامات واختر «إضافة منتج جديد».',
+              title: tr('لا توجد منتجات ${widget.metal.label} بعد',
+                  'No ${widget.metal.label.toLowerCase()} products yet'),
+              body: tr('ارجع إلى أسعار الخامات واختر «إضافة منتج جديد».',
+                  'Go back to material prices and choose "Add a new product".'),
             )
           : EmptyState(
               icon: Icons.search_off,
-              title: 'لا توجد نتائج',
-              body: 'جرّب كودًا آخر أو جزءًا من الوصف.',
-              actionLabel: 'مسح البحث',
+              title: tr('لا توجد نتائج', 'No results'),
+              body: tr('جرّب كودًا آخر أو جزءًا من الوصف.',
+                  'Try another code or part of the description.'),
+              actionLabel: tr('مسح البحث', 'Clear search'),
               onAction: () => setState(_search.clear),
             );
     }
@@ -231,14 +244,14 @@ class _ProductCard extends StatelessWidget {
         color: EesColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: EesColors.line),
+          side: BorderSide(color: EesColors.line),
         ),
         clipBehavior: Clip.antiAlias,
         child: ExpansionTile(
           shape: const Border(),
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          title: Text(product.productDescription,
+          title: NameText(product.productDescription,
               style:
                   const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           subtitle: Padding(
@@ -246,14 +259,17 @@ class _ProductCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${formatNumber(cost.coilPrice)} ج.م',
-                    style: const TextStyle(
+                Text(
+                    tr('${formatNumber(cost.coilPrice)} ج.م',
+                        'EGP ${formatNumber(cost.coilPrice)}'),
+                    style: TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w700,
-                        color: EesColors.navy)),
-                Text('بالفاتورة ${formatNumber(cost.coilPriceWithVat)} ج.م',
-                    style:
-                        const TextStyle(fontSize: 14, color: EesColors.muted)),
+                        color: EesColors.ink)),
+                Text(
+                    tr('بالفاتورة ${formatNumber(cost.coilPriceWithVat)} ج.م',
+                        'With VAT EGP ${formatNumber(cost.coilPriceWithVat)}'),
+                    style: TextStyle(fontSize: 14, color: EesColors.muted)),
               ],
             ),
           ),
@@ -268,22 +284,35 @@ class _ProductCard extends StatelessWidget {
 
 /// Everything about a product except its prices, for the phone card.
 List<(String, String)> _details(CableMetal metal, Products p, CoilCost c) => [
-      ('كود', p.code),
-      ('قطر السلك', '${formatCompact(p.wireDiameter)} مم'),
-      ('عدد الأطراف', '${p.numberOfEnds}'),
-      ('عدد الأمتار', '${formatCompact(p.numberOfMeters)} متر'),
-      ('وزن ${metal.label}', _kg(c.metalWeight)),
-      ('وزن البلاستيك', _kg(p.plasticWeight)),
-      ('وزن اللفة', _kg(p.coilWeight)),
-      ('تكلفة ${metal.label}', _egp(c.metalCost)),
-      ('تكلفة البلاستيك', _egp(c.plasticCost)),
-      ('تكلفة الخامات', _egp(c.rawMaterialCost)),
-      ('تكلفة الجدل للكيلو', _egp(p.twistingCostPerKg)),
-      ('المصنعية', _egp(c.manufacturingCost)),
+      (tr('كود', 'Code'), p.code),
+      (
+        tr('قطر السلك', 'Wire diameter'),
+        tr('${formatCompact(p.wireDiameter)} مم',
+            '${formatCompact(p.wireDiameter)} mm')
+      ),
+      (tr('عدد الأطراف', 'Number of ends'), '${p.numberOfEnds}'),
+      (
+        tr('عدد الأمتار', 'Length (m)'),
+        tr('${formatCompact(p.numberOfMeters)} متر',
+            '${formatCompact(p.numberOfMeters)} m')
+      ),
+      (tr('وزن ${metal.label}', '${metal.label} weight'), _kg(c.metalWeight)),
+      (tr('وزن البلاستيك', 'Plastic weight'), _kg(p.plasticWeight)),
+      (tr('وزن اللفة', 'Coil weight'), _kg(p.coilWeight)),
+      (tr('تكلفة ${metal.label}', '${metal.label} cost'), _egp(c.metalCost)),
+      (tr('تكلفة البلاستيك', 'Plastic cost'), _egp(c.plasticCost)),
+      (tr('تكلفة الخامات', 'Material cost'), _egp(c.rawMaterialCost)),
+      (
+        tr('تكلفة الجدل للكيلو', 'Twisting cost per kg'),
+        _egp(p.twistingCostPerKg)
+      ),
+      (tr('المصنعية', 'Manufacturing'), _egp(c.manufacturingCost)),
     ];
 
-String _kg(double value) => '${formatNumber(value)} كجم';
-String _egp(double value) => '${formatNumber(value)} ج.م';
+String _kg(double value) =>
+    tr('${formatNumber(value)} كجم', '${formatNumber(value)} kg');
+String _egp(double value) =>
+    tr('${formatNumber(value)} ج.م', 'EGP ${formatNumber(value)}');
 
 /// A table column. Each cell has a main line and a smaller one under it, which
 /// fits all fifteen values without scrolling sideways.
@@ -301,38 +330,40 @@ class _Column {
 }
 
 List<_Column> _columns(CableMetal metal) => [
-      _Column('الصنف', 'الكود', 25, (p, _) => p.productDescription,
-          (p, _) => p.code,
+      _Column(tr('الصنف', 'Product'), tr('الكود', 'Code'), 25,
+          (p, _) => p.productDescription, (p, _) => p.code,
           isText: true),
       _Column(
-          'المواصفات',
-          'القطر، الطول',
+          tr('المواصفات', 'Specs'),
+          tr('القطر، الطول', 'Diameter, length'),
           16,
-          (p, _) => '${p.numberOfEnds} سلك',
-          (p, _) =>
-              '${formatCompact(p.wireDiameter)} مم، ${formatCompact(p.numberOfMeters)} متر'),
-      _Column(metal.label, 'التكلفة، الوزن', 15,
+          (p, _) => tr('${p.numberOfEnds} سلك', '${p.numberOfEnds} wires'),
+          (p, _) => tr(
+              '${formatCompact(p.wireDiameter)} مم، ${formatCompact(p.numberOfMeters)} متر',
+              '${formatCompact(p.wireDiameter)} mm, ${formatCompact(p.numberOfMeters)} m')),
+      _Column(metal.label, tr('التكلفة، الوزن', 'Cost, weight'), 15,
           (_, c) => formatNumber(c.metalCost), (_, c) => _kg(c.metalWeight)),
       _Column(
-          'البلاستيك',
-          'التكلفة، الوزن',
+          tr('البلاستيك', 'Plastic'),
+          tr('التكلفة، الوزن', 'Cost, weight'),
           14,
           (_, c) => formatNumber(c.plasticCost),
           (p, _) => _kg(p.plasticWeight)),
       _Column(
-          'الخامات',
-          'التكلفة، وزن اللفة',
+          tr('الخامات', 'Materials'),
+          tr('التكلفة، وزن اللفة', 'Cost, coil weight'),
           15,
           (_, c) => formatNumber(c.rawMaterialCost),
           (p, _) => _kg(p.coilWeight)),
       _Column(
-          'المصنعية',
-          'التكلفة، سعر الجدل',
+          tr('المصنعية', 'Manufacturing'),
+          tr('التكلفة، سعر الجدل', 'Cost, twisting rate'),
           15,
           (_, c) => formatNumber(c.manufacturingCost),
-          (p, _) => '${formatNumber(p.twistingCostPerKg)} للكيلو'),
-      _Column('ثمن اللفة', 'بالفاتورة', 17, (_, c) => _egp(c.coilPrice),
-          (_, c) => _egp(c.coilPriceWithVat),
+          (p, _) => tr('${formatNumber(p.twistingCostPerKg)} للكيلو',
+              '${formatNumber(p.twistingCostPerKg)} per kg')),
+      _Column(tr('ثمن اللفة', 'Coil price'), tr('بالفاتورة', 'With VAT'), 17,
+          (_, c) => _egp(c.coilPrice), (_, c) => _egp(c.coilPriceWithVat),
           strong: true),
     ];
 
@@ -363,9 +394,9 @@ class _ProductTable extends StatelessWidget {
             ),
           ),
         );
-    Widget text(_Column column, String value, TextStyle style) => Text(value,
-        textAlign: column.isText ? TextAlign.start : TextAlign.center,
-        style: style);
+    Widget text(_Column column, String value, TextStyle style) => column.isText
+        ? NameText(value, style: style)
+        : Text(value, textAlign: TextAlign.center, style: style);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -392,7 +423,7 @@ class _ProductTable extends StatelessWidget {
                           c,
                           c.subtitle,
                           const TextStyle(
-                              fontSize: 12.5, color: Color(0xFFC3CEE6))),
+                              fontSize: 12.5, color: EesColors.onNavy)),
                     ),
                 ],
               ),
@@ -404,7 +435,7 @@ class _ProductTable extends StatelessWidget {
                   final product = products[i];
                   final cost = costOf(product);
                   return ColoredBox(
-                    color: i.isOdd ? const Color(0xFFF8FAFD) : EesColors.card,
+                    color: i.isOdd ? EesColors.stripe : EesColors.card,
                     child: Row(
                       children: [
                         for (final c in columns)
@@ -418,7 +449,7 @@ class _ProductTable extends StatelessWidget {
                                         ? (roomy ? 17 : 15)
                                         : (roomy ? 15 : 14),
                                     height: 1.4,
-                                    color: EesColors.navy,
+                                    color: EesColors.ink,
                                     fontWeight: c.strong
                                         ? FontWeight.w700
                                         : (c.isText

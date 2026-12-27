@@ -1,5 +1,6 @@
 import 'package:ees_calculator/Back%20End/Controllers/user_controller.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/main.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -78,7 +79,7 @@ Future<void> typeOrderPrices(WidgetTester tester) async {
 }
 
 Future<void> save(WidgetTester tester) async {
-  await tester.tap(find.text('حفظ الطلب'));
+  await tester.tap(find.text(tr('حفظ الطلب', 'Save order')));
   await tester.pumpAndSettle();
 }
 
@@ -96,7 +97,41 @@ Future<void> reveal(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
+/// Fails when a text on the page is still in Arabic. Names of the sample
+/// people, customers and products are never translated.
+void expectEnglish(String page) {
+  final arabic = RegExp('[\u0600-\u06FF]');
+  final data = [
+    FakeAuth.user.name,
+    'كابل خاص 2 × 10 مم²',
+    'العربية',
+    for (final d in sampleDocuments) d['productDescription'] as String,
+    for (final o in sampleOrders.values) o['customerName'] as String,
+    // The initial in the account button.
+    FakeAuth.user.name.characters.first,
+  ];
+  String strip(String text) =>
+      data.fold(text, (left, name) => left.replaceAll(name, ''));
+  final left = <String>{};
+  for (final element in find.byType(RichText).evaluate()) {
+    left.add(strip((element.widget as RichText).text.toPlainText()));
+  }
+  for (final element in find.byType(Tooltip).evaluate()) {
+    left.add(strip((element.widget as Tooltip).message ?? ''));
+  }
+  for (final element in find.byType(Semantics).evaluate()) {
+    left.add(strip((element.widget as Semantics).properties.label ?? ''));
+  }
+  expect(left.where(arabic.hasMatch), isEmpty, reason: page);
+}
+
 void main() {
+  setUp(() {
+    AppSettings.instance
+      ..setLanguage(AppLanguage.arabic)
+      ..setDark(false);
+  });
+
   for (final MapEntry(key: name, value: size) in _sizes.entries) {
     testWidgets('login: errors, then success ($name)', (tester) async {
       await open(tester, size, signedIn: false);
@@ -271,7 +306,7 @@ void main() {
       await waitForMessage(tester);
 
       for (final quantity in ['250', '20']) {
-        await reveal(tester, find.widgetWithText(ActionChip, quantity).first);
+        await reveal(tester, find.widgetWithText(ActionChip, quantity));
         await tester.tap(find.widgetWithText(ActionChip, quantity).first);
         await tester.pumpAndSettle();
       }
@@ -349,6 +384,109 @@ void main() {
     orders.problem = null;
     await save(tester);
     expect(orders.documents['o3']!['customerName'], 'اسم آخر');
+  });
+
+  for (final MapEntry(key: name, value: size) in _sizes.entries) {
+    testWidgets('every page in English and dark mode ($name)', (tester) async {
+      AppSettings.instance
+        ..setLanguage(AppLanguage.english)
+        ..setDark(true);
+      await open(tester, size, signedIn: false);
+      await tap(tester, 'Sign in');
+      expectEnglish('login');
+      await type(tester, 'email', 'a@b.com');
+      await type(tester, 'password', 'secret');
+      await tap(tester, 'Sign in');
+      expectEnglish('home');
+      await tester.tap(find.byTooltip('Account'));
+      await tester.pumpAndSettle();
+      expectEnglish('account menu');
+      await tester.tapAt(const Offset(5, 400));
+      await tester.pumpAndSettle();
+
+      await tap(tester, 'Copper');
+      expectEnglish('tasks');
+      await tap(tester, 'Products and prices');
+      await tap(tester, 'Show the price table');
+      expectEnglish('prices');
+      await type(tester, 'metalPrice', '485.5');
+      await type(tester, 'plasticPrice', '62');
+      await tap(tester, 'Show the price table');
+      expect(find.textContaining('716.64'), findsOneWidget);
+      if (size.width < 760) {
+        await tester.tap(find.byType(ExpansionTile).first);
+        await tester.pumpAndSettle();
+      }
+      expectEnglish('price table');
+      await tester.tap(find.byIcon(Icons.download));
+      await tester.pumpAndSettle();
+      expectEnglish('export');
+      await tap(tester, 'العربية');
+      await tap(tester, 'Save PDF file');
+      expect(reports.saved.single.$1.title, 'تقرير تكلفة منتجات النحاس');
+      expectEnglish('after an Arabic report');
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      await tap(tester, 'Add a new product');
+      await tap(tester, 'Save product');
+      expectEnglish('new product');
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byIcon(Icons.arrow_back));
+        await tester.pumpAndSettle();
+      }
+
+      await tap(tester, 'Customer orders');
+      expectEnglish('orders');
+      for (var i = 0; i < 2; i++) {
+        await tester.ensureVisible(find.byType(Checkbox).at(i));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(Checkbox).at(i));
+        await tester.pumpAndSettle();
+      }
+      expectEnglish('selected orders');
+      await tap(tester, 'New order from selected');
+      expectEnglish('order prices');
+      await tap(tester, 'Continue to items');
+      await save(tester);
+      expectEnglish('order without a customer');
+      await type(tester, 'customer', 'Delta');
+      await save(tester);
+      expectEnglish('incomplete order');
+      await waitForMessage(tester);
+      await tap(tester, 'Edit prices');
+      expectEnglish('edit prices');
+      await tap(tester, 'Cancel');
+      await tap(tester, 'Choose products');
+      expectEnglish('product picker');
+      await tap(tester, 'Cancel');
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expectEnglish('leave the order');
+    });
+  }
+
+  testWidgets('switching language and colours keeps what was typed',
+      (tester) async {
+    await open(tester, _sizes['desktop']!);
+    await openOrders(tester);
+    await tap(tester, 'مصنع الأمل');
+    await type(tester, 'customer', 'Typed name');
+    for (final choice in ['English', 'Dark mode']) {
+      await tester.tap(find.byIcon(Icons.tune));
+      await tester.pumpAndSettle();
+      await tap(tester, choice);
+    }
+    expect(find.text('Edit order'), findsOneWidget);
+    expect(find.text('Typed name'), findsOneWidget);
+    expect(find.text('مصنع الأمل'), findsNothing);
+    expectEnglish('order, switched while open');
+    final page = tester.element(find.text('Edit order'));
+    expect(Directionality.of(page), TextDirection.ltr);
+    expect(Theme.of(page).brightness, Brightness.dark);
+
+    AppSettings.instance.load();
+    expect(AppSettings.instance.language, AppLanguage.english);
+    expect(AppSettings.instance.dark, true);
   });
 
   testWidgets('empty prices are refused', (tester) async {

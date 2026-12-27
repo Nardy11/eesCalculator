@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
 import 'package:ees_calculator/Front%20End/widgets/feedback.dart';
 import 'package:ees_calculator/Front%20End/widgets/fields.dart';
@@ -51,7 +52,7 @@ class _LoginFormState extends State<LoginForm> {
             children: [
               LabelledField(
                 key: const Key('email'),
-                label: 'البريد الإلكتروني',
+                label: tr('البريد الإلكتروني', 'Email'),
                 controller: _email,
                 hint: 'name@company.com',
                 textDirection: TextDirection.ltr,
@@ -62,7 +63,7 @@ class _LoginFormState extends State<LoginForm> {
               const SizedBox(height: 16),
               LabelledField(
                 key: const Key('password'),
-                label: 'كلمة السر',
+                label: tr('كلمة السر', 'Password'),
                 controller: _password,
                 textDirection: TextDirection.ltr,
                 obscureText: _hidden,
@@ -71,7 +72,9 @@ class _LoginFormState extends State<LoginForm> {
                 onSubmitted: (_) => _submit(),
                 suffixIcon: IconButton(
                   onPressed: () => setState(() => _hidden = !_hidden),
-                  tooltip: _hidden ? 'إظهار كلمة السر' : 'إخفاء كلمة السر',
+                  tooltip: _hidden
+                      ? tr('إظهار كلمة السر', 'Show password')
+                      : tr('إخفاء كلمة السر', 'Hide password'),
                   icon: Icon(_hidden
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined),
@@ -83,13 +86,14 @@ class _LoginFormState extends State<LoginForm> {
                 Semantics(
                   liveRegion: true,
                   child: Text(_problem!,
-                      style: const TextStyle(
-                          fontSize: 15, color: EesColors.error)),
+                      style: TextStyle(fontSize: 15, color: EesColors.error)),
                 ),
               ],
               const SizedBox(height: 22),
               BusyButton(
-                  label: 'تسجيل الدخول', busy: _busy, onPressed: _submit),
+                  label: tr('تسجيل الدخول', 'Sign in'),
+                  busy: _busy,
+                  onPressed: _submit),
             ],
           ),
         ),

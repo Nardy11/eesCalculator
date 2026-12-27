@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
 import 'package:ees_calculator/Front%20End/functionselectionpage.dart';
 import 'package:ees_calculator/Front%20End/log_in.dart';
@@ -7,6 +8,7 @@ import 'package:ees_calculator/Front%20End/widgets/cable_art.dart';
 import 'package:ees_calculator/Front%20End/widgets/choice_tile.dart';
 import 'package:ees_calculator/Front%20End/widgets/feedback.dart';
 import 'package:ees_calculator/Front%20End/widgets/page_frame.dart';
+import 'package:ees_calculator/Front%20End/widgets/settings_menu.dart';
 import 'package:flutter/material.dart';
 
 /// Home: choose copper or aluminium.
@@ -18,9 +20,10 @@ class SelectionPage extends StatelessWidget {
     final auth = AppServices.of(context).auth;
     final sure = await confirm(
       context,
-      title: 'تسجيل الخروج؟',
-      body: 'ستحتاج إلى كلمة السر للدخول مرة أخرى.',
-      confirmLabel: 'تسجيل الخروج',
+      title: tr('تسجيل الخروج؟', 'Sign out?'),
+      body: tr('ستحتاج إلى كلمة السر للدخول مرة أخرى.',
+          'You will need your password to sign in again.'),
+      confirmLabel: tr('تسجيل الخروج', 'Sign out'),
     );
     if (!sure) return;
     try {
@@ -28,7 +31,10 @@ class SelectionPage extends StatelessWidget {
     } catch (e) {
       debugPrint('Sign-out failed: $e');
       if (context.mounted) {
-        showMessage(context, 'تعذر تسجيل الخروج. حاول مرة أخرى.',
+        showMessage(
+            context,
+            tr('تعذر تسجيل الخروج. حاول مرة أخرى.',
+                'Could not sign out. Try again.'),
             kind: MessageKind.error);
       }
       return;
@@ -40,7 +46,7 @@ class SelectionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-        title: 'مرحبًا $username',
+        title: tr('مرحبًا $username', 'Welcome, $username'),
         actions: [
           _AccountButton(name: username, onSignOut: () => _signOut(context)),
         ],
@@ -49,9 +55,12 @@ class SelectionPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('اختر خامة الموصل',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-              const Text('تُحسب الأوزان والأسعار حسب الخامة التي تختارها.',
+              Text(tr('اختر خامة الموصل', 'Choose the conductor metal'),
+                  style: const TextStyle(
+                      fontSize: 26, fontWeight: FontWeight.w700)),
+              Text(
+                  tr('تُحسب الأوزان والأسعار حسب الخامة التي تختارها.',
+                      'Weights and prices are calculated for the metal you choose.'),
                   style: TextStyle(fontSize: 16, color: EesColors.muted)),
               const SizedBox(height: 22),
               ChoicePair(
@@ -75,7 +84,8 @@ class SelectionPage extends StatelessWidget {
           ),
         ),
         title: metal.label,
-        body: 'منتجات وطلبات كابلات ${metal.label}',
+        body: tr('منتجات وطلبات كابلات ${metal.label}',
+            '${metal.label} cable products and orders'),
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
@@ -86,38 +96,20 @@ class SelectionPage extends StatelessWidget {
       );
 }
 
-/// The person's initial and name. Opens a menu with sign-out, so that it cannot
-/// be pressed by accident.
+/// The person's initial and name. Opens a menu with the settings and sign-out.
 class _AccountButton extends StatelessWidget {
   const _AccountButton({required this.name, required this.onSignOut});
   final String name;
   final VoidCallback onSignOut;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<bool>(
-        tooltip: 'الحساب',
-        position: PopupMenuPosition.under,
-        offset: const Offset(0, 8),
-        color: EesColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        onSelected: (_) => onSignOut(),
-        itemBuilder: (_) => const [
-          PopupMenuItem(
-            value: true,
-            height: 50,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.logout, size: 20, color: EesColors.error),
-                SizedBox(width: 12),
-                Text('تسجيل الخروج',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: EesColors.error)),
-              ],
-            ),
-          ),
+  Widget build(BuildContext context) => HeaderMenu(
+        tooltip: tr('الحساب', 'Account'),
+        items: () => [
+          ...settingsItems(),
+          const PopupMenuDivider(),
+          menuItem(Icons.logout, tr('تسجيل الخروج', 'Sign out'), onSignOut,
+              color: EesColors.error),
         ],
         child: Container(
           height: 46,
@@ -125,7 +117,7 @@ class _AccountButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: EesColors.navyLight,
             borderRadius: BorderRadius.circular(23),
-            border: Border.all(color: const Color(0xFF3A4B7C)),
+            border: Border.all(color: EesColors.navyLine),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
