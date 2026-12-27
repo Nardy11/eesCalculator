@@ -6,7 +6,7 @@ import 'package:ees_calculator/Front%20End/widgets/app_services.dart';
 import 'package:ees_calculator/Front%20End/widgets/cable_art.dart';
 import 'package:ees_calculator/Front%20End/widgets/login_form.dart';
 import 'package:ees_calculator/Front%20End/widgets/page_frame.dart';
-import 'package:ees_calculator/Front%20End/widgets/settings_menu.dart';
+import 'package:ees_calculator/Front%20End/widgets/settings_buttons.dart';
 import 'package:flutter/material.dart';
 
 class LoginPage extends StatefulWidget {
@@ -93,12 +93,12 @@ class _LoginPageState extends State<LoginPage> {
               },
             ),
           ),
-          SafeArea(
+          const SafeArea(
             child: Align(
               alignment: AlignmentDirectional.topEnd,
               child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: HeaderMenu.settings(),
+                padding: EdgeInsets.all(8),
+                child: SettingsButtons(),
               ),
             ),
           ),

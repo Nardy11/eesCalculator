@@ -8,7 +8,6 @@ import 'package:ees_calculator/Front%20End/widgets/cable_art.dart';
 import 'package:ees_calculator/Front%20End/widgets/choice_tile.dart';
 import 'package:ees_calculator/Front%20End/widgets/feedback.dart';
 import 'package:ees_calculator/Front%20End/widgets/page_frame.dart';
-import 'package:ees_calculator/Front%20End/widgets/settings_menu.dart';
 import 'package:flutter/material.dart';
 
 /// Home: choose copper or aluminium.
@@ -48,6 +47,7 @@ class SelectionPage extends StatelessWidget {
   Widget build(BuildContext context) => PageFrame(
         title: tr('مرحبًا $username', 'Welcome, $username'),
         actions: [
+          const SizedBox(width: 6),
           _AccountButton(name: username, onSignOut: () => _signOut(context)),
         ],
         child: PageBody(
@@ -96,24 +96,46 @@ class SelectionPage extends StatelessWidget {
       );
 }
 
-/// The person's initial and name. Opens a menu with the settings and sign-out.
+/// The person's initial and name. Opens a menu with sign-out, so that it cannot
+/// be pressed by accident.
 class _AccountButton extends StatelessWidget {
   const _AccountButton({required this.name, required this.onSignOut});
   final String name;
   final VoidCallback onSignOut;
 
   @override
-  Widget build(BuildContext context) => HeaderMenu(
+  Widget build(BuildContext context) => PopupMenuButton<bool>(
         tooltip: tr('الحساب', 'Account'),
-        items: () => [
-          ...settingsItems(),
-          const PopupMenuDivider(),
-          menuItem(Icons.logout, tr('تسجيل الخروج', 'Sign out'), onSignOut,
-              color: EesColors.error),
+        position: PopupMenuPosition.under,
+        offset: const Offset(0, 8),
+        color: EesColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: EesColors.line),
+        ),
+        onSelected: (_) => onSignOut(),
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: true,
+            height: 50,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.logout, size: 20, color: EesColors.error),
+                const SizedBox(width: 12),
+                Text(tr('تسجيل الخروج', 'Sign out'),
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: EesColors.error)),
+              ],
+            ),
+          ),
         ],
         child: Container(
           height: 46,
-          padding: const EdgeInsetsDirectional.fromSTEB(5, 0, 10, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(
+              5, 0, isPhone(context) ? 5 : 10, 0),
           decoration: BoxDecoration(
             color: EesColors.navyLight,
             borderRadius: BorderRadius.circular(23),
@@ -146,8 +168,10 @@ class _AccountButton extends StatelessWidget {
                           color: Colors.white)),
                 ),
               ],
-              const SizedBox(width: 4),
-              const Icon(Icons.expand_more, size: 20, color: Colors.white),
+              if (!isPhone(context)) ...[
+                const SizedBox(width: 4),
+                const Icon(Icons.expand_more, size: 20, color: Colors.white),
+              ],
             ],
           ),
         ),

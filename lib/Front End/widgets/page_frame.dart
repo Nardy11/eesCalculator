@@ -2,7 +2,7 @@ import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
 import 'package:ees_calculator/Front%20End/widgets/cable_art.dart';
-import 'package:ees_calculator/Front%20End/widgets/settings_menu.dart';
+import 'package:ees_calculator/Front%20End/widgets/settings_buttons.dart';
 import 'package:flutter/material.dart';
 
 /// Every page after login: navy header with the cable, light work area.
@@ -12,7 +12,7 @@ class PageFrame extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.metal,
-    this.actions,
+    this.actions = const [],
     this.bottomBar,
     required this.child,
   });
@@ -23,8 +23,8 @@ class PageFrame extends StatelessWidget {
   /// Colours the cable in the header.
   final CableMetal? metal;
 
-  /// At the end of the header. The language and dark mode menu if left out.
-  final List<Widget>? actions;
+  /// After the language and dark mode buttons.
+  final List<Widget> actions;
   final Widget? bottomBar;
   final Widget child;
 
@@ -109,7 +109,9 @@ class PageFrame extends StatelessWidget {
                             ],
                           ),
                         ),
-                        ...actions ?? [HeaderMenu.settings()],
+                        const SizedBox(width: 6),
+                        const SettingsButtons(),
+                        ...actions,
                         const SizedBox(width: 8),
                       ],
                     ),

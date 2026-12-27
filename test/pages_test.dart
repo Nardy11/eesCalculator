@@ -122,6 +122,7 @@ void expectEnglish(String page) {
   for (final element in find.byType(Semantics).evaluate()) {
     left.add(strip((element.widget as Semantics).properties.label ?? ''));
   }
+  left.remove('ع'); // The language button on phones.
   expect(left.where(arabic.hasMatch), isEmpty, reason: page);
 }
 
@@ -465,6 +466,28 @@ void main() {
     });
   }
 
+  for (final MapEntry(key: name, value: size) in _sizes.entries) {
+    testWidgets('the switches are in sight on every page ($name)',
+        (tester) async {
+      void expectSwitches() {
+        expect(find.byTooltip('English').hitTestable(), findsOneWidget);
+        expect(find.byTooltip('الوضع الداكن').hitTestable(), findsOneWidget);
+      }
+
+      await open(tester, size, signedIn: false);
+      expectSwitches();
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, size);
+      expectSwitches();
+      await tap(tester, 'النحاس');
+      expectSwitches();
+      await tap(tester, 'طلبات العملاء');
+      expectSwitches();
+      await tap(tester, 'مصنع الأمل');
+      expectSwitches();
+    });
+  }
+
   testWidgets('switching language and colours keeps what was typed',
       (tester) async {
     await open(tester, _sizes['desktop']!);
@@ -472,9 +495,8 @@ void main() {
     await tap(tester, 'مصنع الأمل');
     await type(tester, 'customer', 'Typed name');
     for (final choice in ['English', 'Dark mode']) {
-      await tester.tap(find.byIcon(Icons.tune));
+      await tester.tap(find.byTooltip(choice));
       await tester.pumpAndSettle();
-      await tap(tester, choice);
     }
     expect(find.text('Edit order'), findsOneWidget);
     expect(find.text('Typed name'), findsOneWidget);
