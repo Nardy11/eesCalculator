@@ -1,0 +1,109 @@
+# EES Calculator
+
+Arabic, right-to-left Flutter app that El Masria Electrical Solutions uses to
+price copper and aluminium cable. Staff sign in, type today's material prices,
+and either see the price of every saved coil or cost a customer order. Both can
+be exported as branded PDF or Word reports. Web is the main target; the other
+platform folders are Flutter defaults.
+
+## Commands
+
+Built and tested with Flutter 3.29.3.
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d chrome                                       # real Firebase
+flutter run -d chrome -t test/preview/main_preview.dart     # sample data, password "secret"
+flutter build web --release                                 # output in build/web
+```
+
+## Pages
+
+| Page | File in `lib/Front End/` | What it does |
+|---|---|---|
+| Start | `start_page.dart` | Starts Firebase, restores a session, or offers a retry |
+| Login | `log_in.dart` | Email and password |
+| Home | `selectionpage.dart` | Choose copper or aluminium; sign out |
+| Tasks | `functionselectionpage.dart` | Products and prices, or a customer order |
+| Prices | `priceenteringpage.dart`, `pricesenteringpage.dart` | Price per kg of two materials (products) or three (orders) |
+| Price table | `pricetablepage.dart` | All products at today's prices; search, export |
+| New product | `productaddingpage.dart` | Saves a product with a live price |
+| Customer order | `customerrequests.dart` | Order lines, totals, export. Orders are not saved |
+
+## Where things live
+
+- `lib/Back End/Services/pricing.dart`: **every formula**. Do not calculate
+  prices in pages or reports.
+- `lib/Back End/Services/number_parser.dart`: reads Western and Arabic digits,
+  formats output. Use it instead of `double.parse`.
+- `lib/Back End/Controllers/`: Firebase Auth and Firestore access.
+- `lib/Back End/Reports/`: `report_data.dart` decides content;
+  `pdf_report.dart` and `docx_report.dart` only lay it out.
+- `lib/Front End/theme/app_theme.dart`: colours, breakpoint, component styles.
+- `lib/Front End/widgets/`: shared pieces. `app_services.dart` passes services
+  to pages so tests can use the fakes in `test/support/fakes.dart`.
+- `lib/config/company_info.dart`: company details printed on reports.
+
+The folder names contain spaces, so imports use `%20`.
+
+## Formulas
+
+```
+metal weight (kg)  = metres / 100 x ends x factor x diameter(mm)²
+factor             = 0.7 copper, 0.212 aluminium   (density x pi/4)
+metal cost         = metal weight x metal price
+plastic cost       = plastic weight x plastic price
+manufacturing      = metal weight x twisting cost per kg
+coil price         = metal cost + plastic cost + manufacturing
+price with invoice = coil price x 1.14             (14% VAT)
+
+order line cost    = quantity x sum of (weight per unit x price per kg)
+quotation price    = line cost per unit x (1 + margin %), rounded to 2 decimals
+```
+
+An order's cost is materials only; it has no manufacturing cost.
+
+## Firestore
+
+`Products/{code}`: `id`, `code`, `productDescription`, `wireDiameter` (mm),
+`numberOfEnds`, `numberOfMeters`, `metersUnit`, `plasticWeight`, `coilWeight`,
+`materialWeight` (kg), `twistingCostPerKg`, `materialType`, and a snapshot of the
+costs when it was saved. The price table recalculates costs and ignores the
+snapshot.
+
+- **Metres:** documents with `metersUnit: "m"` hold real metres. Documents
+  without it are older and hold hundreds (1 = 100 m). `Products.fromMap`
+  converts them, so `numberOfMeters` is always real metres in code.
+- **Metal:** `materialType` is stored as `النحاس` or `الومنيوم`. Keep that
+  spelling in the database; people see `CableMetal.label`.
+
+`User/{id}`: `name`, `email`, `role`. Older documents also have a `password`
+field. Never read or write it.
+
+`firestore.rules` is a proposal. It is not deployed or linked in
+`firebase.json`; compare it with the live rules first.
+
+## Reports
+
+- *Internal* shows weights and costs. *Customer* must never show material
+  prices, costs, weights or the margin; `test/reports_test.dart` checks this.
+- The logo's lettering is white, so it always needs a dark background.
+- To add a column, change `report_data.dart`; both formats pick it up.
+- The PDF library lays tables out left to right, so columns are reversed there.
+- The PDF font needs the joined Arabic letter forms (U+FE80 to U+FEFC). IBM Plex
+  Sans Arabic has them; Cairo and Tajawal do not.
+
+## Design rules
+
+- Navy header with the cable, light work area. Orange is for the one main action
+  on a page.
+- Use `EesColors` and the shared widgets, not raw colours or new button styles.
+- Below 760 px, tables become cards. Every page must work at 360 px wide.
+- `CableArt` replaces a background picture. It loops only on the login page.
+- Animations must check `MediaQuery.disableAnimationsOf`. `main.dart` adds the
+  browser's setting, which Flutter does not read on the web.
+- Do not put `dir="rtl"` on `web/index.html`. It moves Flutter's real input boxes
+  off the screen and breaks password managers and screen readers.
+- Text is short, plain Arabic. Errors say what to do next.

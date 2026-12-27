@@ -1,0 +1,36 @@
+// PROPOSAL. Not deployed and not linked from firebase.json.
+// Compare it with the rules in the Firebase console before publishing it.
+//
+// It treats every signed-in account as staff. In the Firebase console, open
+// Authentication > Settings > User actions and turn off "Enable create
+// (sign-up)", otherwise anyone can create an account.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /Products/{code} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.code == code
+        && request.resource.data.metersUnit == 'm'
+        && request.resource.data.numberOfMeters is number
+        && request.resource.data.numberOfMeters > 0;
+      allow delete: if false;
+    }
+
+    // People can read only their own profile. Profiles are edited in the
+    // console. The email in the document must be in lowercase.
+    match /User/{id} {
+      allow read: if signedIn()
+        && resource.data.email == request.auth.token.email;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
