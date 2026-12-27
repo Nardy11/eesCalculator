@@ -15,11 +15,15 @@ class ProductAddingPage extends StatefulWidget {
     required this.metal,
     required this.metalPrice,
     required this.plasticPrice,
+    this.closeAfterSaving = false,
   });
 
   final CableMetal metal;
   final double metalPrice;
   final double plasticPrice;
+
+  /// Returns the saved product to the page before, instead of clearing the form.
+  final bool closeAfterSaving;
 
   @override
   State<ProductAddingPage> createState() => _ProductAddingPageState();
@@ -122,6 +126,10 @@ class _ProductAddingPageState extends State<ProductAddingPage> {
       await service.saveProduct(product).timeout(limit);
       if (!mounted) return;
       showMessage(context, 'تم حفظ المنتج $code.', kind: MessageKind.success);
+      if (widget.closeAfterSaving) {
+        Navigator.pop(context, product);
+        return;
+      }
       setState(() {
         for (final controller in _all) {
           controller.clear();

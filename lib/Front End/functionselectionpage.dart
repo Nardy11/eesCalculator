@@ -1,6 +1,6 @@
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
+import 'package:ees_calculator/Front%20End/orderspage.dart';
 import 'package:ees_calculator/Front%20End/priceenteringpage.dart';
-import 'package:ees_calculator/Front%20End/pricesenteringpage.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
 import 'package:ees_calculator/Front%20End/widgets/choice_tile.dart';
 import 'package:ees_calculator/Front%20End/widgets/page_frame.dart';
@@ -35,10 +35,10 @@ class FunctionSelectionPage extends StatelessWidget {
                 ),
                 second: ChoiceTile(
                   art: const _Art(Icons.request_quote_outlined),
-                  title: 'طلب عميل',
-                  body: 'احسب تكلفة الطلب وأصدر عرض سعر',
-                  onTap: () => _open(context,
-                      PricesEnteringPage(metal: metal, username: username)),
+                  title: 'طلبات العملاء',
+                  body: 'أنشئ طلبًا، أو افتح الطلبات المحفوظة',
+                  onTap: () => _open(
+                      context, OrdersPage(metal: metal, username: username)),
                 ),
               ),
             ],

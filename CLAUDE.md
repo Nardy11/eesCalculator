@@ -32,15 +32,18 @@ they use sample data and need updating when a page changes.
 | Login | `log_in.dart` | Email and password |
 | Home | `selectionpage.dart` | Choose copper or aluminium; sign out |
 | Tasks | `functionselectionpage.dart` | Products and prices, or a customer order |
-| Prices | `priceenteringpage.dart`, `pricesenteringpage.dart` | Price per kg of two materials (products) or three (orders) |
+| Prices | `priceenteringpage.dart`, `pricesenteringpage.dart` | Price per kg of two materials (products) or three (new orders) |
 | Price table | `pricetablepage.dart` | All products at today's prices; search, export |
 | New product | `productaddingpage.dart` | Saves a product with a live price |
-| Customer order | `customerrequests.dart` | Order lines, totals, export. Orders are not saved |
+| Orders | `orderspage.dart` | Saved orders: open one, or select several as a template. Also used to choose orders from inside an order |
+| Customer order | `customerrequests.dart` | Writes or changes an order: lines, totals, save, export |
 
 ## Where things live
 
 - `lib/Back End/Services/pricing.dart`: **every formula**. Do not calculate
   prices in pages or reports.
+- `lib/Back End/Services/order_templates.dart`: builds order lines from old
+  orders or saved products.
 - `lib/Back End/Services/number_parser.dart`: reads Western and Arabic digits,
   formats output. Use it instead of `double.parse`.
 - `lib/Back End/Controllers/`: Firebase Auth and Firestore access.
@@ -64,11 +67,24 @@ manufacturing      = metal weight x twisting cost per kg
 coil price         = metal cost + plastic cost + manufacturing
 price with invoice = coil price x 1.14             (14% VAT)
 
-order line cost    = quantity x sum of (weight per unit x price per kg)
+order line cost    = quantity x (sum of (weight per unit x price per kg)
+                     + manufacturing per unit)
 quotation price    = line cost per unit x (1 + margin %), rounded to 2 decimals
 ```
 
-An order's cost is materials only; it has no manufacturing cost.
+A saved product added to an order counts one coil as one unit and brings its
+manufacturing cost, so it costs the same as in the price table. Lines typed by
+hand have no manufacturing cost unless someone enters it.
+
+## Orders from templates
+
+- One selected order is copied as it is.
+- Several orders give each product once. In one order only, it keeps its
+  quantity. In more than one, the quantity is left empty, even if the orders
+  agree, and the old quantities are offered as buttons.
+- Products match by code, or by description when there is no code. The newest
+  order's weights are used.
+- An order cannot be saved or exported until every line has a quantity.
 
 ## Firestore
 
@@ -83,6 +99,12 @@ snapshot.
   converts them, so `numberOfMeters` is always real metres in code.
 - **Metal:** `materialType` is stored as `النحاس` or `الومنيوم`. Keep that
   spelling in the database; people see `CableMetal.label`.
+
+`Orders/{id}`: `customerName`, `createdAt`, `createdBy`, `copperPrice`,
+`aluminiumPrice`, `plasticPrice`, `cost` (a snapshot), and `lines`, a list of
+`code`, `description`, `quantity`, `copperWeight`, `aluminiumWeight`,
+`plasticWeight` and `manufacturingCost`, all per unit. The list page loads the
+newest 500.
 
 `User/{id}`: `name`, `email`, `role`. Older documents also have a `password`
 field. Never read or write it.
@@ -106,7 +128,11 @@ field. Never read or write it.
   on a page.
 - Use `EesColors` and the shared widgets, not raw colours or new button styles.
 - Below 760 px, tables become cards. Every page must work at 360 px wide.
-- `CableArt` replaces a background picture. It loops only on the login page.
+- `CableArt` replaces a background picture. It draws the strands once into an
+  image and slides that image, which looks like turning and costs little. Keep it
+  that way, because it runs on every page.
+- Desktop tables must fit without scrolling sideways. The price table puts two
+  values in each cell.
 - Animations must check `MediaQuery.disableAnimationsOf`. `main.dart` adds the
   browser's setting, which Flutter does not read on the web.
 - **Loading screen:** `web/index.html` and `web/splash.css`. It stays until

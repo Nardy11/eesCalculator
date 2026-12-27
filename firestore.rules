@@ -21,6 +21,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /Orders/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() > 0
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.lines is list
+        && request.resource.data.lines.size() > 0;
+      allow delete: if false;
+    }
+
     // People can read only their own profile. Profiles are edited in the
     // console. The email in the document must be in lowercase.
     match /User/{id} {

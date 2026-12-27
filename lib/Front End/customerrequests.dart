@@ -1,25 +1,42 @@
+import 'package:ees_calculator/Back%20End/Models/order.dart';
+import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
+import 'package:ees_calculator/Back%20End/Services/order_templates.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
+import 'package:ees_calculator/Front%20End/orderspage.dart';
+import 'package:ees_calculator/Front%20End/productaddingpage.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
+import 'package:ees_calculator/Front%20End/widgets/app_services.dart';
 import 'package:ees_calculator/Front%20End/widgets/export_sheet.dart';
 import 'package:ees_calculator/Front%20End/widgets/feedback.dart';
 import 'package:ees_calculator/Front%20End/widgets/fields.dart';
 import 'package:ees_calculator/Front%20End/widgets/page_frame.dart';
+import 'package:ees_calculator/Front%20End/widgets/product_picker.dart';
 import 'package:flutter/material.dart';
 
-/// The cost of a customer order, line by line.
+/// Writes a new customer order, or changes a saved one.
 class CustomerRequestPage extends StatefulWidget {
   const CustomerRequestPage({
     super.key,
     required this.metal,
     required this.prices,
     required this.username,
+    this.order,
+    this.lines = const [],
+    this.onSaved,
   });
 
   final CableMetal metal;
   final MaterialPrices prices;
   final String username;
+
+  /// The saved order being changed. Null for a new one.
+  final Order? order;
+
+  /// What a new order starts with.
+  final List<TemplateLine> lines;
+  final VoidCallback? onSaved;
 
   @override
   State<CustomerRequestPage> createState() => _CustomerRequestPageState();
@@ -27,17 +44,46 @@ class CustomerRequestPage extends StatefulWidget {
 
 /// What has been typed in one line of the order.
 class _LineInput {
+  _LineInput() : pastQuantities = const [];
+
+  _LineInput.from(TemplateLine template)
+      : pastQuantities = template.pastQuantities {
+    String fill(double value) => value == 0 ? '' : formatPlain(value);
+    final line = template.line;
+    code.text = line.code;
+    description.text = line.description;
+    quantity.text = fill(line.quantity);
+    copper.text = fill(line.copperWeight);
+    aluminium.text = fill(line.aluminiumWeight);
+    plastic.text = fill(line.plasticWeight);
+    manufacturing.text = fill(line.manufacturingCost);
+  }
+
   final code = TextEditingController();
   final description = TextEditingController();
   final quantity = TextEditingController();
   final copper = TextEditingController();
   final aluminium = TextEditingController();
   final plastic = TextEditingController();
+  final manufacturing = TextEditingController();
 
-  List<TextEditingController> get _all =>
-      [code, description, quantity, copper, aluminium, plastic];
+  /// Quantities from old orders to choose from.
+  final List<double> pastQuantities;
+
+  List<TextEditingController> get _all => [
+        code,
+        description,
+        quantity,
+        copper,
+        aluminium,
+        plastic,
+        manufacturing,
+      ];
 
   bool get isBlank => _all.every((c) => c.text.trim().isEmpty);
+  bool get needsQuantity => !isBlank && (parseNumber(quantity.text) ?? 0) <= 0;
+  String get key => productKey(line);
+  String get typed => _all.map((c) => c.text).join('\u0001');
 
   /// Anything not yet typed, or not a number, counts as zero.
   OrderLine get line => OrderLine(
@@ -47,21 +93,20 @@ class _LineInput {
         copperWeight: parseNumber(copper.text) ?? 0,
         aluminiumWeight: parseNumber(aluminium.text) ?? 0,
         plasticWeight: parseNumber(plastic.text) ?? 0,
+        manufacturingCost: parseNumber(manufacturing.text) ?? 0,
       );
 
   /// The first thing that needs fixing, or null when the line is complete.
   String? get problem {
-    for (final weight in [copper, aluminium, plastic]) {
-      if (weight.text.trim().isNotEmpty && parseNumber(weight.text) == null) {
-        return 'أحد الأوزان غير صحيح.';
+    for (final number in [copper, aluminium, plastic, manufacturing]) {
+      if (number.text.trim().isNotEmpty && parseNumber(number.text) == null) {
+        return 'أحد الأوزان أو المصنعية غير صحيح.';
       }
     }
     if (code.text.trim().isEmpty && description.text.trim().isEmpty) {
       return 'اكتب كود الصنف أو وصفه.';
     }
-    if ((parseNumber(quantity.text) ?? 0) <= 0) {
-      return 'اكتب كمية أكبر من صفر.';
-    }
+    if (needsQuantity) return 'اكتب كمية أكبر من صفر.';
     final l = line;
     if (l.copperWeight + l.aluminiumWeight + l.plasticWeight <= 0) {
       return 'اكتب وزن خامة واحدة على الأقل.';
@@ -77,16 +122,46 @@ class _LineInput {
 }
 
 class _CustomerRequestPageState extends State<CustomerRequestPage> {
-  final _lines = [_LineInput()];
+  late final _customer =
+      TextEditingController(text: widget.order?.customerName);
+  late final _lines = [
+    for (final line in widget.order?.lines ?? const <OrderLine>[])
+      _LineInput.from(TemplateLine(line)),
+    for (final line in widget.lines) _LineInput.from(line),
+  ];
+  late MaterialPrices _prices = widget.prices;
+  late final DateTime _createdAt = widget.order?.createdAt ?? DateTime.now();
+
+  /// Kept between attempts, so that trying again cannot save two orders.
+  late final String _id =
+      widget.order?.id ?? AppServices.of(context).orders.newId();
+
+  /// Everything typed, as it was last saved.
+  late String _saved = widget.order == null ? _nothing : _typed;
 
   /// Deleted lines stay in memory until the page closes, so undo can work.
   final _deleted = <_LineInput>[];
   bool _showProblems = false;
+  bool _busy = false;
+
+  static const _nothing = '';
 
   Iterable<_LineInput> get _used => _lines.where((l) => !l.isBlank);
 
+  String get _typed {
+    if (_customer.text.trim().isEmpty && _used.isEmpty) return _nothing;
+    return [
+      _customer.text.trim(),
+      _prices.copper,
+      _prices.aluminium,
+      _prices.plastic,
+      for (final line in _used) line.typed,
+    ].join('\u0002');
+  }
+
   @override
   void dispose() {
+    _customer.dispose();
     for (final line in [..._lines, ..._deleted]) {
       line.dispose();
     }
@@ -95,7 +170,90 @@ class _CustomerRequestPageState extends State<CustomerRequestPage> {
 
   void _refresh([String? _]) => setState(() {});
 
-  void _add() => setState(() => _lines.add(_LineInput()));
+  /// Adds the lines whose product is not in the order yet.
+  void _addLines(Iterable<TemplateLine> lines) {
+    final present = {for (final line in _used) line.key};
+    var added = 0, skipped = 0;
+    setState(() {
+      _deleted.addAll(_lines.where((l) => l.isBlank));
+      _lines.removeWhere((l) => l.isBlank);
+      for (final line in lines) {
+        if (present.add(productKey(line.line))) {
+          _lines.add(_LineInput.from(line));
+          added++;
+        } else {
+          skipped++;
+        }
+      }
+    });
+    showMessage(
+        context,
+        skipped == 0
+            ? 'تمت إضافة $added إلى الطلب.'
+            : 'تمت إضافة $added، و$skipped موجود بالفعل في الطلب.');
+  }
+
+  Future<void> _addSavedProducts() async {
+    final products = await pickProducts(context,
+        alreadyAdded: {for (final line in _used) line.key});
+    if (products == null || !mounted) return;
+    _addLines([for (final p in products) TemplateLine(lineFromProduct(p))]);
+  }
+
+  Future<void> _addNewProduct() async {
+    final metal = await showDialog<CableMetal>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('خامة المنتج الجديد',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        children: [
+          for (final metal in CableMetal.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, metal),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              child: Text(metal.label, style: const TextStyle(fontSize: 17)),
+            ),
+        ],
+      ),
+    );
+    if (metal == null || !mounted) return;
+    final product = await Navigator.push<Products>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductAddingPage(
+          metal: metal,
+          metalPrice:
+              metal == CableMetal.copper ? _prices.copper : _prices.aluminium,
+          plasticPrice: _prices.plastic,
+          closeAfterSaving: true,
+        ),
+      ),
+    );
+    if (product == null || !mounted) return;
+    _addLines([TemplateLine(lineFromProduct(product))]);
+  }
+
+  Future<void> _addFromOrders() async {
+    final orders = await Navigator.push<List<Order>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OrdersPage(
+            metal: widget.metal, username: widget.username, picking: true),
+      ),
+    );
+    if (orders == null || !mounted) return;
+    _addLines(linesFromOrders(orders));
+  }
+
+  void _addByHand() => setState(() => _lines.add(_LineInput()));
+
+  Future<void> _changePrices() async {
+    final prices = await showDialog<MaterialPrices>(
+      context: context,
+      builder: (_) => _PricesDialog(prices: _prices),
+    );
+    if (prices != null && mounted) setState(() => _prices = prices);
+  }
 
   void _delete(_LineInput line) {
     final index = _lines.indexOf(line);
@@ -103,7 +261,6 @@ class _CustomerRequestPageState extends State<CustomerRequestPage> {
     setState(() {
       _lines.removeAt(index);
       _deleted.add(line);
-      if (_lines.isEmpty) _lines.add(_LineInput());
     });
     if (wasBlank) return;
     showMessage(
@@ -123,109 +280,314 @@ class _CustomerRequestPageState extends State<CustomerRequestPage> {
     );
   }
 
-  void _export() {
+  /// The finished lines, or null after showing what is missing.
+  List<OrderLine>? _completeLines() {
     final used = _used.toList();
     if (used.isEmpty) {
-      showMessage(context, 'اكتب بندًا واحدًا على الأقل قبل التصدير.',
+      showMessage(context, 'أضف صنفًا واحدًا على الأقل.',
           kind: MessageKind.error);
-      return;
+      return null;
     }
     if (used.any((l) => l.problem != null)) {
       setState(() => _showProblems = true);
       showMessage(context, 'بعض البنود غير مكتملة. راجع الملاحظات بالأحمر.',
           kind: MessageKind.error);
+      return null;
+    }
+    return [for (final l in used) l.line];
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    if (_customer.text.trim().isEmpty) {
+      setState(() => _showProblems = true);
+      showMessage(context, 'اكتب اسم العميل قبل الحفظ.',
+          kind: MessageKind.error);
       return;
     }
-    final lines = [for (final l in used) l.line];
+    final lines = _completeLines();
+    if (lines == null) return;
+    final typed = _typed;
+    setState(() => _busy = true);
+    try {
+      await AppServices.of(context)
+          .orders
+          .saveOrder(Order(
+            id: _id,
+            customerName: _customer.text.trim(),
+            createdAt: _createdAt,
+            createdBy: widget.order?.createdBy ?? widget.username,
+            prices: _prices,
+            lines: lines,
+          ))
+          .timeout(const Duration(seconds: 20));
+      _saved = typed;
+      widget.onSaved?.call();
+      if (mounted) {
+        showMessage(context, 'تم حفظ طلب ${_customer.text.trim()}.',
+            kind: MessageKind.success);
+      }
+    } catch (e) {
+      debugPrint('Saving an order failed: $e');
+      if (mounted) {
+        showMessage(
+            context,
+            isPermissionProblem(e)
+                ? 'قواعد قاعدة البيانات لا تسمح بحفظ الطلبات. تواصل مع المسؤول.'
+                : 'لم يتم تأكيد الحفظ. تحقق من الاتصال ثم حاول مرة أخرى.',
+            kind: MessageKind.error);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _export() {
+    final lines = _completeLines();
+    if (lines == null) return;
     showExportSheet(
       context,
       preparedBy: widget.username,
       isOrder: true,
+      customerName: _customer.text.trim(),
+      orderDate: _createdAt,
       buildReport: (options) => ReportData.customerOrder(
-          lines: lines, prices: widget.prices, options: options),
+          lines: lines, prices: _prices, options: options),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final totals = OrderTotals.of(_used.map((l) => l.line), widget.prices);
+    final totals = OrderTotals.of(_used.map((l) => l.line), _prices);
+    final changed = _typed != _saved;
     return PopScope(
-      canPop: _used.isEmpty,
+      canPop: !changed,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final leave = await confirm(
           context,
           title: 'الخروج من الطلب؟',
-          body: 'الطلب غير محفوظ، وستفقد البنود التي كتبتها.',
+          body: 'لم تحفظ آخر التعديلات، وستفقدها.',
           confirmLabel: 'الخروج بدون حفظ',
           cancelLabel: 'متابعة الكتابة',
         );
         if (leave && context.mounted) Navigator.pop(context);
       },
       child: PageFrame(
-        title: 'طلب عميل',
-        subtitle: 'النحاس ${formatNumber(widget.prices.copper)}، '
-            'الألومنيوم ${formatNumber(widget.prices.aluminium)}، '
-            'البلاستيك ${formatNumber(widget.prices.plastic)} جنيه للكيلو',
+        title: widget.order == null ? 'طلب جديد' : 'تعديل طلب',
+        subtitle: orderReference(_createdAt),
         metal: widget.metal,
-        bottomBar: _TotalsBar(totals: totals, onExport: _export),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final table = box.maxWidth >= 1000;
-            return ListView(
-              padding: EdgeInsets.symmetric(
-                  horizontal: isPhone(context) ? 16 : 24, vertical: 20),
-              children: [
-                Text(
-                  'اكتب وزن كل خامة بالكيلو للوحدة الواحدة، والباقي يُحسب تلقائيًا.',
-                  style: TextStyle(
-                      fontSize: isPhone(context) ? 15 : 16,
-                      color: EesColors.muted),
-                ),
-                Tooltip(
-                  message: 'للمرجعية فقط، لا تدخل في الحساب',
-                  child: Text(
-                    'الكثافة جم/سم³: النحاس ${CableMetal.copper.density}، '
-                    'الألومنيوم ${CableMetal.aluminium.density.toStringAsFixed(2)}، '
-                    'البلاستيك ${plasticDensity.toStringAsFixed(2)}',
-                    style:
-                        const TextStyle(fontSize: 13, color: EesColors.muted),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                if (table) const _TableHeader(),
-                for (final (index, line) in _lines.indexed)
-                  _LineEditor(
-                    key: ObjectKey(line),
-                    number: index + 1,
-                    input: line,
-                    prices: widget.prices,
-                    asTableRow: table,
-                    problem:
-                        _showProblems && !line.isBlank ? line.problem : null,
-                    onChanged: _refresh,
-                    onDelete: () => _delete(line),
-                  ),
-                const SizedBox(height: 14),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: OutlinedButton.icon(
-                    onPressed: _add,
-                    icon: const Icon(Icons.add),
-                    label: const Text('إضافة بند'),
-                  ),
-                ),
-              ],
-            );
-          },
+        bottomBar: _TotalsBar(
+          totals: totals,
+          busy: _busy,
+          onExport: _export,
+          onSave: _save,
         ),
+        child: LayoutBuilder(builder: (context, box) => _body(box.maxWidth)),
       ),
     );
   }
+
+  Widget _body(double width) {
+    final table = width >= 1000;
+    final missing = _used.where((l) => l.needsQuantity).length;
+    final customer = LabelledField(
+      key: const Key('customer'),
+      label: 'اسم العميل',
+      controller: _customer,
+      onChanged: _refresh,
+    );
+    return ListView(
+      padding: EdgeInsets.symmetric(
+          horizontal: isPhone(context) ? 16 : 24, vertical: 18),
+      children: [
+        if (width >= 700)
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            SizedBox(width: 340, child: customer),
+            const SizedBox(width: 20),
+            Expanded(child: _pricesBox()),
+          ])
+        else ...[
+          customer,
+          const SizedBox(height: 12),
+          _pricesBox(),
+        ],
+        if (_showProblems && _customer.text.trim().isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('اكتب اسم العميل',
+                style: TextStyle(fontSize: 14, color: EesColors.error)),
+          ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            FilledButton.icon(
+              onPressed: _addSavedProducts,
+              icon: const Icon(Icons.playlist_add),
+              label: const Text('اختيار منتجات'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _addNewProduct,
+              icon: const Icon(Icons.add),
+              label: const Text('منتج جديد'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _addFromOrders,
+              icon: const Icon(Icons.history),
+              label: const Text('من طلبات سابقة'),
+            ),
+            TextButton(
+              onPressed: _addByHand,
+              child: const Text('بند يدوي'),
+            ),
+          ],
+        ),
+        if (missing > 0)
+          Container(
+            margin: const EdgeInsets.only(top: 14),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: EesColors.warningFill,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text('أصناف بدون كمية: $missing. اكتبها قبل حفظ الطلب.',
+                style: const TextStyle(fontSize: 15)),
+          ),
+        const SizedBox(height: 16),
+        if (_lines.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: EmptyState(
+              icon: Icons.playlist_add,
+              title: 'الطلب فارغ',
+              body: 'أضف أصنافًا من منتجاتك المحفوظة أو من طلبات سابقة.',
+            ),
+          ),
+        if (table && _lines.isNotEmpty) const _TableHeader(),
+        for (final (index, line) in _lines.indexed)
+          _LineEditor(
+            key: ObjectKey(line),
+            number: index + 1,
+            input: line,
+            prices: _prices,
+            asTableRow: table,
+            problem: _showProblems && !line.isBlank ? line.problem : null,
+            onChanged: _refresh,
+            onDelete: () => _delete(line),
+          ),
+      ],
+    );
+  }
+
+  Widget _pricesBox() => Container(
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 4, 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE4ECF8),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: Text(
+              'سعر الكيلو: النحاس ${formatNumber(_prices.copper)}، '
+              'الألومنيوم ${formatNumber(_prices.aluminium)}، '
+              'البلاستيك ${formatNumber(_prices.plastic)} ج.م',
+              style: const TextStyle(fontSize: 15),
+            ),
+          ),
+          TextButton(
+              onPressed: _changePrices, child: const Text('تعديل الأسعار')),
+        ]),
+      );
+}
+
+class _PricesDialog extends StatefulWidget {
+  const _PricesDialog({required this.prices});
+  final MaterialPrices prices;
+
+  @override
+  State<_PricesDialog> createState() => _PricesDialogState();
+}
+
+class _PricesDialogState extends State<_PricesDialog> {
+  late final _copper =
+      TextEditingController(text: formatPlain(widget.prices.copper));
+  late final _aluminium =
+      TextEditingController(text: formatPlain(widget.prices.aluminium));
+  late final _plastic =
+      TextEditingController(text: formatPlain(widget.prices.plastic));
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _copper.dispose();
+    _aluminium.dispose();
+    _plastic.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.pop(
+      context,
+      MaterialPrices(
+        copper: parseNumber(_copper.text)!,
+        aluminium: parseNumber(_aluminium.text)!,
+        plastic: parseNumber(_plastic.text)!,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
+        title: const Text('أسعار الكيلو',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        content: SizedBox(
+          width: 340,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (key, label, density, controller) in [
+                  ('editCopper', 'النحاس', CableMetal.copper.density, _copper),
+                  (
+                    'editAluminium',
+                    'الألومنيوم',
+                    CableMetal.aluminium.density,
+                    _aluminium
+                  ),
+                  ('editPlastic', 'البلاستيك', plasticDensity, _plastic),
+                ]) ...[
+                  LabelledField.number(
+                    key: Key(key),
+                    label: label,
+                    controller: controller,
+                    unit: 'جنيه',
+                    helper: 'الكثافة ${density.toStringAsFixed(2)} جم/سم³',
+                    validator: numberRule(allowZero: true),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('إلغاء')),
+          FilledButton(onPressed: _done, child: const Text('تطبيق')),
+        ],
+      );
 }
 
 /// Widths of the table columns, shared by the header and the rows.
-const _flex = [10, 24, 9, 12, 12, 12, 13];
+const _flex = [10, 24, 10, 12, 12, 12, 12, 14];
 const _deleteWidth = 48.0;
 
 class _TableHeader extends StatelessWidget {
@@ -243,9 +605,10 @@ class _TableHeader extends StatelessWidget {
             'كود',
             'وصف الصنف',
             'الكمية',
-            'وزن النحاس (كجم)',
-            'وزن الألومنيوم (كجم)',
-            'وزن البلاستيك (كجم)',
+            'نحاس للوحدة (كجم)',
+            'ألومنيوم للوحدة (كجم)',
+            'بلاستيك للوحدة (كجم)',
+            'مصنعية للوحدة (ج.م)',
             'إجمالي البند (ج.م)',
           ].indexed)
             Expanded(
@@ -254,7 +617,8 @@ class _TableHeader extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Text(title,
                     style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 13.5,
+                        height: 1.35,
                         fontWeight: FontWeight.w700,
                         color: Colors.white)),
               ),
@@ -287,10 +651,11 @@ class _LineEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = input.line;
-    final weights = [
+    final parts = [
       ('وزن النحاس', input.copper, line.copperCost(prices)),
       ('وزن الألومنيوم', input.aluminium, line.aluminiumCost(prices)),
       ('وزن البلاستيك', input.plastic, line.plasticCost(prices)),
+      ('المصنعية', input.manufacturing, line.totalManufacturingCost),
     ];
     final delete = IconButton(
       onPressed: onDelete,
@@ -298,30 +663,38 @@ class _LineEditor extends StatelessWidget {
       color: EesColors.muted,
       icon: const Icon(Icons.delete_outline),
     );
-    final warning = problem == null
-        ? null
-        : Padding(
-            padding: const EdgeInsets.only(top: 8, right: 6),
-            child: Row(children: [
-              const Icon(Icons.error_outline, size: 18, color: EesColors.error),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(problem!,
-                    style:
-                        const TextStyle(fontSize: 14, color: EesColors.error)),
-              ),
-            ]),
-          );
+    final notes = [
+      if (input.pastQuantities.isNotEmpty && input.needsQuantity)
+        _PastQuantities(
+          quantities: input.pastQuantities,
+          onChosen: (quantity) {
+            input.quantity.text = formatPlain(quantity);
+            onChanged(input.quantity.text);
+          },
+        ),
+      if (problem != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8, right: 6),
+          child: Row(children: [
+            const Icon(Icons.error_outline, size: 18, color: EesColors.error),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(problem!,
+                  style: const TextStyle(fontSize: 14, color: EesColors.error)),
+            ),
+          ]),
+        ),
+    ];
     return asTableRow
-        ? _tableRow(line, weights, delete, warning)
-        : _card(line, weights, delete, warning);
+        ? _tableRow(line, parts, delete, notes)
+        : _card(line, parts, delete, notes);
   }
 
   Widget _tableRow(
     OrderLine line,
-    List<(String, TextEditingController, double)> weights,
+    List<(String, TextEditingController, double)> parts,
     Widget delete,
-    Widget? warning,
+    List<Widget> notes,
   ) {
     Widget cell(int i, Widget child) => Expanded(
           flex: _flex[i],
@@ -329,23 +702,25 @@ class _LineEditor extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6), child: child),
         );
     Widget field(String label, TextEditingController controller,
-            {bool number = true}) =>
+            {bool isNumber = true, bool highlight = false}) =>
         Semantics(
-          label: '$label، البند ${this.number}',
+          label: '$label، البند $number',
           child: TextField(
             controller: controller,
             onChanged: onChanged,
             textInputAction: TextInputAction.next,
-            textDirection: number ? TextDirection.ltr : null,
-            textAlign: number ? TextAlign.center : TextAlign.start,
-            keyboardType: number
+            textDirection: isNumber ? TextDirection.ltr : null,
+            textAlign: isNumber ? TextAlign.center : TextAlign.start,
+            keyboardType: isNumber
                 ? const TextInputType.numberWithOptions(decimal: true)
                 : null,
-            inputFormatters: number ? [numberInput] : null,
+            inputFormatters: isNumber ? [numberInput] : null,
             style: const TextStyle(fontSize: 16),
-            decoration: const InputDecoration(
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 10, vertical: 13)),
+            decoration: InputDecoration(
+              fillColor: highlight ? EesColors.warningFill : null,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+            ),
           ),
         );
     return Container(
@@ -356,10 +731,11 @@ class _LineEditor extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       child: Column(children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          cell(0, field('كود', input.code, number: false)),
-          cell(1, field('وصف الصنف', input.description, number: false)),
-          cell(2, field('الكمية', input.quantity)),
-          for (final (i, (label, controller, cost)) in weights.indexed)
+          cell(0, field('كود', input.code, isNumber: false)),
+          cell(1, field('وصف الصنف', input.description, isNumber: false)),
+          cell(2,
+              field('الكمية', input.quantity, highlight: input.needsQuantity)),
+          for (final (i, (label, controller, cost)) in parts.indexed)
             cell(
               3 + i,
               Column(children: [
@@ -371,7 +747,7 @@ class _LineEditor extends StatelessWidget {
               ]),
             ),
           cell(
-            6,
+            7,
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: AnimatedNumber(line.cost(prices),
@@ -381,16 +757,16 @@ class _LineEditor extends StatelessWidget {
           ),
           SizedBox(width: _deleteWidth, child: delete),
         ]),
-        if (warning != null) warning,
+        ...notes,
       ]),
     );
   }
 
   Widget _card(
     OrderLine line,
-    List<(String, TextEditingController, double)> weights,
+    List<(String, TextEditingController, double)> parts,
     Widget delete,
-    Widget? warning,
+    List<Widget> notes,
   ) =>
       Container(
         margin: const EdgeInsets.only(bottom: 14),
@@ -441,17 +817,46 @@ class _LineEditor extends StatelessWidget {
                     onChanged: onChanged),
               ),
             ]),
-            for (final (label, controller, cost) in weights) ...[
+            ...notes,
+            for (final (i, (label, controller, cost)) in parts.indexed) ...[
               const SizedBox(height: 12),
               LabelledField.number(
                 label: label,
                 controller: controller,
-                unit: 'كجم للوحدة',
+                unit: i == 3 ? 'جنيه للوحدة' : 'كجم للوحدة',
                 helper: cost > 0 ? 'التكلفة ${formatNumber(cost)} ج.م' : null,
                 onChanged: onChanged,
               ),
             ],
-            if (warning != null) warning,
+          ],
+        ),
+      );
+}
+
+/// Offers the quantities of old orders when they do not agree.
+class _PastQuantities extends StatelessWidget {
+  const _PastQuantities({required this.quantities, required this.onChosen});
+  final List<double> quantities;
+  final ValueChanged<double> onChosen;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 8, right: 6),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text('الكمية في الطلبات السابقة:',
+                style: TextStyle(fontSize: 14, color: EesColors.muted)),
+            for (final quantity in quantities.toSet())
+              ActionChip(
+                label: Text(formatCompact(quantity)),
+                tooltip: 'استخدام الكمية ${formatCompact(quantity)}',
+                backgroundColor: EesColors.warningFill,
+                side: const BorderSide(color: EesColors.bolt),
+                onPressed: () => onChosen(quantity),
+              ),
           ],
         ),
       );
@@ -459,9 +864,16 @@ class _LineEditor extends StatelessWidget {
 
 /// Always visible at the bottom. On narrow screens the breakdown opens on tap.
 class _TotalsBar extends StatefulWidget {
-  const _TotalsBar({required this.totals, required this.onExport});
+  const _TotalsBar({
+    required this.totals,
+    required this.busy,
+    required this.onExport,
+    required this.onSave,
+  });
   final OrderTotals totals;
+  final bool busy;
   final VoidCallback onExport;
+  final VoidCallback onSave;
 
   @override
   State<_TotalsBar> createState() => _TotalsBarState();
@@ -470,21 +882,24 @@ class _TotalsBar extends StatefulWidget {
 class _TotalsBarState extends State<_TotalsBar> {
   bool _open = false;
 
+  static const _soft = Color(0xFFC3CEE6);
+
   @override
   Widget build(BuildContext context) {
     final t = widget.totals;
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    final wide = MediaQuery.sizeOf(context).width >= 1200;
+    final phone = isPhone(context);
     final parts = [
-      ('النحاس', t.copperWeight, t.copperCost),
-      ('الألومنيوم', t.aluminiumWeight, t.aluminiumCost),
-      ('البلاستيك', t.plasticWeight, t.plasticCost),
+      ('النحاس', '${formatNumber(t.copperWeight)} كجم', t.copperCost),
+      ('الألومنيوم', '${formatNumber(t.aluminiumWeight)} كجم', t.aluminiumCost),
+      ('البلاستيك', '${formatNumber(t.plasticWeight)} كجم', t.plasticCost),
+      ('المصنعية', '', t.manufacturingCost),
     ];
     final total = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('تكلفة الطلب',
-            style: TextStyle(fontSize: 13, color: Color(0xFFC3CEE6))),
+        const Text('تكلفة الطلب', style: TextStyle(fontSize: 13, color: _soft)),
         AnimatedNumber(t.cost,
             unit: 'ج.م',
             style: TextStyle(
@@ -494,18 +909,34 @@ class _TotalsBarState extends State<_TotalsBar> {
                 color: Colors.white)),
       ],
     );
-    final export = BusyButton(
-      label: wide ? 'تصدير PDF أو Word' : 'تصدير',
-      icon: Icons.download,
-      onPressed: widget.onExport,
-    );
+    final buttons = [
+      phone
+          ? IconButton(
+              onPressed: widget.onExport,
+              tooltip: 'تصدير PDF أو Word',
+              color: Colors.white,
+              icon: const Icon(Icons.download),
+            )
+          : OutlinedButton.icon(
+              onPressed: widget.onExport,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                side: const BorderSide(color: Color(0xFF5A6CA3)),
+              ),
+              icon: const Icon(Icons.download),
+              label: const Text('تصدير PDF أو Word'),
+            ),
+      SizedBox(width: phone ? 4 : 12),
+      BusyButton(
+          label: 'حفظ الطلب', busy: widget.busy, onPressed: widget.onSave),
+    ];
     return Material(
       color: EesColors.navy,
       child: SafeArea(
         top: false,
         child: Padding(
           padding:
-              EdgeInsets.symmetric(horizontal: wide ? 24 : 16, vertical: 12),
+              EdgeInsets.symmetric(horizontal: phone ? 14 : 24, vertical: 12),
           child: wide
               ? Row(children: [
                   for (final (name, weight, cost) in parts) ...[
@@ -513,21 +944,20 @@ class _TotalsBarState extends State<_TotalsBar> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('$name ${formatNumber(weight)} كجم',
-                            style: const TextStyle(
-                                fontSize: 13, color: Color(0xFFC3CEE6))),
+                        Text('$name $weight',
+                            style: const TextStyle(fontSize: 13, color: _soft)),
                         Text('${formatNumber(cost)} ج.م',
                             style: const TextStyle(
-                                fontSize: 17,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white)),
                       ],
                     ),
-                    const SizedBox(width: 32),
+                    const SizedBox(width: 26),
                   ],
                   Expanded(child: total),
                   const SizedBox(width: 16),
-                  export,
+                  ...buttons,
                 ])
               : Column(
                   mainAxisSize: MainAxisSize.min,
@@ -541,8 +971,7 @@ class _TotalsBarState extends State<_TotalsBar> {
                                 fontSize: 15, color: Colors.white),
                             child: Row(children: [
                               Expanded(child: Text(name)),
-                              Expanded(
-                                  child: Text('${formatNumber(weight)} كجم')),
+                              Expanded(child: Text(weight)),
                               Text('${formatNumber(cost)} ج.م'),
                             ]),
                           ),
@@ -558,8 +987,7 @@ class _TotalsBarState extends State<_TotalsBar> {
                         icon:
                             Icon(_open ? Icons.expand_more : Icons.expand_less),
                       ),
-                      const SizedBox(width: 6),
-                      export,
+                      ...buttons,
                     ]),
                   ],
                 ),

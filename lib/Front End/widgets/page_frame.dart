@@ -44,6 +44,7 @@ class PageFrame extends StatelessWidget {
                   child: CableArt(
                     metal: metal,
                     thickness: phone ? .30 : .42,
+                    speed: 8,
                   ),
                 ),
                 SafeArea(
@@ -60,8 +61,21 @@ class PageFrame extends StatelessWidget {
                             color: Colors.white,
                             // Mirrors itself in right-to-left layouts.
                             icon: const Icon(Icons.arrow_back),
-                          ),
-                        const SizedBox(width: 8),
+                          )
+                        else
+                          const SizedBox(width: 8),
+                        // On phones the lettering would be too small to read,
+                        // so only the mark is shown.
+                        phone
+                            ? const LogoMark(height: 26)
+                            : const EesLogo(width: 170),
+                        Container(
+                          width: 1,
+                          height: 34,
+                          margin:
+                              EdgeInsets.symmetric(horizontal: phone ? 10 : 18),
+                          color: const Color(0xFF3A4B7C),
+                        ),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,7 +87,7 @@ class PageFrame extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: phone ? 19 : 24,
+                                    fontSize: phone ? 18 : 23,
                                     height: 1.4,
                                     fontWeight: FontWeight.w700,
                                     color: Colors.white,
@@ -92,12 +106,6 @@ class PageFrame extends StatelessWidget {
                           ),
                         ),
                         ...actions,
-                        const SizedBox(width: 8),
-                        // On phones the lettering would be too small to read,
-                        // so only the mark is shown.
-                        phone
-                            ? const LogoMark(height: 26)
-                            : const EesLogo(width: 170),
                         const SizedBox(width: 8),
                       ],
                     ),

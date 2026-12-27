@@ -49,9 +49,15 @@ The price updates as you type the wire diameter, number of ends, metres and weig
 
 ### Cost a customer order
 
-Add a line for each item with its weights per unit. Material weights, costs and the order total stay in view. Deleted a line by mistake? Undo brings it back.
+Choose saved products, add a new one to the catalogue on the spot, or type a line by hand. The totals stay in view, and saved orders can be opened and changed later.
 
 <img src="docs/images/customer-order.png" alt="Customer order with one line and a totals bar" width="860">
+
+### Start from old orders
+
+Select one order to copy it, or several to combine them. Each product is added once. If it was in only one of the orders, it keeps its quantity. If it was in more than one, you choose, with the old quantities one tap away.
+
+<img src="docs/images/orders.png" alt="List of saved customer orders with three selected" width="860">
 
 ### Use it on a phone
 
@@ -85,9 +91,11 @@ All names and prices in these pictures are samples.
 flowchart LR
     A[Sign in] --> B[Choose copper<br>or aluminium]
     B --> C[Products and prices]
-    B --> D[Customer order]
+    B --> D[Customer orders]
     C --> E[Type material prices]
-    D --> F[Type material prices]
+    D --> K[Open an old order]
+    D --> F[New order or template<br>and material prices]
+    K --> I
     E --> G[Price table]
     E --> H[New product]
     F --> I[Order lines and totals]
@@ -109,7 +117,7 @@ flowchart LR
 
 **Example:** 100 m of copper wire with 30 ends of 0.25 mm weighs 1.31 kg. With copper at 485.50, 0.9 kg of plastic at 62 and twisting at 18 per kg, the coil costs **716.64 EGP**, or **816.97 EGP** with VAT.
 
-Customer orders add up material costs only. The profit margin is set when you export a quotation.
+Saved products cost the same in a customer order as in the price table. Lines typed by hand include manufacturing only if you enter it. The profit margin is set when you export a quotation.
 
 ## Run it yourself
 

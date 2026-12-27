@@ -1,3 +1,4 @@
+import 'package:ees_calculator/Back%20End/Controllers/order_controller.dart';
 import 'package:ees_calculator/Back%20End/Controllers/product_controller.dart';
 import 'package:ees_calculator/Back%20End/Controllers/user_controller.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_saver.dart';
@@ -17,6 +18,7 @@ void main() {
         Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
     auth: AuthService(),
     products: ProductService(),
+    orders: OrderService(),
   ));
 }
 
@@ -26,6 +28,7 @@ class EesApp extends StatelessWidget {
     required this.start,
     required this.auth,
     required this.products,
+    required this.orders,
     this.reports = const ReportSaver(),
   });
 
@@ -33,12 +36,14 @@ class EesApp extends StatelessWidget {
   final Future<void> Function() start;
   final AuthService auth;
   final ProductService products;
+  final OrderService orders;
   final ReportSaver reports;
 
   @override
   Widget build(BuildContext context) => AppServices(
         auth: auth,
         products: products,
+        orders: orders,
         reports: reports,
         child: MaterialApp(
           title: 'EES | حاسبة تكلفة الكابلات',

@@ -1,6 +1,11 @@
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter/material.dart';
+
+/// Whether the database rules refused the request.
+bool isPermissionProblem(Object error) =>
+    error is FirebaseException && error.code == 'permission-denied';
 
 enum MessageKind { success, error, info }
 
