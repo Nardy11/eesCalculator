@@ -61,7 +61,7 @@ Select one order to copy it, or several to combine them. Each product is added o
 
 ### Arabic or English, light or dark
 
-Switch either one from the menu in the corner of any page, without losing what you typed. The choice is remembered on your device. Product and customer names stay as you wrote them, and each report can be made in either language.
+Switch either one with the two buttons at the top of any page, without losing what you typed. The choice is remembered on your device. Product and customer names stay as you wrote them, and each report can be made in either language.
 
 <img src="docs/images/english-dark.png" alt="The price table in English and dark mode" width="860">
 
