@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Models/order.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
@@ -7,6 +8,7 @@ import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
 import 'package:ees_calculator/Front%20End/widgets/app_services.dart';
 import 'package:ees_calculator/Front%20End/widgets/feedback.dart';
 import 'package:ees_calculator/Front%20End/widgets/page_frame.dart';
+import 'package:ees_calculator/Front%20End/widgets/name_text.dart';
 import 'package:flutter/material.dart';
 
 /// Saved orders: open one, start a new one, or build a new one from old ones.
@@ -58,8 +60,11 @@ class _OrdersPageState extends State<OrdersPage> {
       debugPrint('Loading orders failed: $e');
       if (mounted) {
         setState(() => _problem = isPermissionProblem(e)
-            ? 'قواعد قاعدة البيانات لا تسمح بقراءة الطلبات. تواصل مع المسؤول.'
-            : 'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.');
+            ? tr(
+                'قواعد قاعدة البيانات لا تسمح بقراءة الطلبات. تواصل مع المسؤول.',
+                'The database rules do not allow reading orders. Contact your administrator.')
+            : tr('تحقق من اتصال الإنترنت ثم حاول مرة أخرى.',
+                'Check your internet connection and try again.'));
       }
     }
   }
@@ -119,7 +124,9 @@ class _OrdersPageState extends State<OrdersPage> {
   Widget build(BuildContext context) {
     final phone = isPhone(context);
     return PageFrame(
-      title: widget.picking ? 'إضافة من طلبات سابقة' : 'طلبات العملاء',
+      title: widget.picking
+          ? tr('إضافة من طلبات سابقة', 'Add from old orders')
+          : tr('طلبات العملاء', 'Customer orders'),
       metal: widget.metal,
       bottomBar: _selected.isEmpty ? null : _selectionBar(phone),
       child: Center(
@@ -141,9 +148,10 @@ class _OrdersPageState extends State<OrdersPage> {
                           controller: _search,
                           onChanged: (_) => setState(() {}),
                           style: const TextStyle(fontSize: 16),
-                          decoration: const InputDecoration(
-                            hintText: 'ابحث بالعميل أو الصنف',
-                            prefixIcon: Icon(Icons.search),
+                          decoration: InputDecoration(
+                            hintText: tr('ابحث بالعميل أو الصنف',
+                                'Search by customer or item'),
+                            prefixIcon: const Icon(Icons.search),
                           ),
                         ),
                       ),
@@ -152,7 +160,7 @@ class _OrdersPageState extends State<OrdersPage> {
                   if (!widget.picking) ...[
                     const SizedBox(width: 12),
                     BusyButton(
-                        label: 'طلب جديد',
+                        label: tr('طلب جديد', 'New order'),
                         icon: Icons.add,
                         onPressed: _startNew),
                   ],
@@ -160,9 +168,12 @@ class _OrdersPageState extends State<OrdersPage> {
                 const SizedBox(height: 10),
                 Text(
                   widget.picking
-                      ? 'حدد طلبًا أو أكثر لإضافة أصنافها.'
-                      : 'افتح طلبًا لتعديله، أو حدد طلبًا أو أكثر لتبدأ منها طلبًا جديدًا.',
-                  style: const TextStyle(fontSize: 15, color: EesColors.muted),
+                      ? tr('حدد طلبًا أو أكثر لإضافة أصنافها.',
+                          'Select one or more orders to add their items.')
+                      : tr(
+                          'افتح طلبًا لتعديله، أو حدد طلبًا أو أكثر لتبدأ منها طلبًا جديدًا.',
+                          'Open an order to edit it, or select one or more to start a new order from them.'),
+                  style: TextStyle(fontSize: 15, color: EesColors.muted),
                 ),
                 const SizedBox(height: 12),
                 Expanded(child: _content(phone)),
@@ -178,9 +189,9 @@ class _OrdersPageState extends State<OrdersPage> {
     if (_problem != null) {
       return EmptyState(
         icon: Icons.cloud_off_outlined,
-        title: 'تعذر تحميل الطلبات',
+        title: tr('تعذر تحميل الطلبات', 'Could not load the orders'),
         body: _problem!,
-        actionLabel: 'إعادة المحاولة',
+        actionLabel: tr('إعادة المحاولة', 'Try again'),
         onAction: _load,
       );
     }
@@ -188,9 +199,10 @@ class _OrdersPageState extends State<OrdersPage> {
     if (_orders!.isEmpty) {
       return EmptyState(
         icon: Icons.receipt_long_outlined,
-        title: 'لا توجد طلبات محفوظة بعد',
-        body: 'احفظ أول طلب لتجده هنا وتستخدمه لاحقًا كقالب.',
-        actionLabel: widget.picking ? null : 'طلب جديد',
+        title: tr('لا توجد طلبات محفوظة بعد', 'No saved orders yet'),
+        body: tr('احفظ أول طلب لتجده هنا وتستخدمه لاحقًا كقالب.',
+            'Save your first order to find it here and reuse it later.'),
+        actionLabel: widget.picking ? null : tr('طلب جديد', 'New order'),
         onAction: _startNew,
       );
     }
@@ -198,9 +210,10 @@ class _OrdersPageState extends State<OrdersPage> {
     if (visible.isEmpty) {
       return EmptyState(
         icon: Icons.search_off,
-        title: 'لا توجد نتائج',
-        body: 'جرّب اسم عميل أو صنفًا آخر.',
-        actionLabel: 'مسح البحث',
+        title: tr('لا توجد نتائج', 'No results'),
+        body: tr('جرّب اسم عميل أو صنفًا آخر.',
+            'Try another customer name or item.'),
+        actionLabel: tr('مسح البحث', 'Clear search'),
         onAction: () => setState(_search.clear),
       );
     }
@@ -234,21 +247,31 @@ class _OrdersPageState extends State<OrdersPage> {
           child: Row(children: [
             Expanded(
               child: Text(
-                'محدد: $count',
+                tr('محدد: $count', 'Selected: $count'),
                 style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: Colors.white),
               ),
             ),
-            TextButton(
-              onPressed: () => setState(_selected.clear),
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
-              child: const Text('إلغاء التحديد'),
-            ),
+            if (phone)
+              IconButton(
+                onPressed: () => setState(_selected.clear),
+                tooltip: tr('إلغاء التحديد', 'Clear selection'),
+                color: Colors.white,
+                icon: const Icon(Icons.close),
+              )
+            else
+              TextButton(
+                onPressed: () => setState(_selected.clear),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                child: Text(tr('إلغاء التحديد', 'Clear selection')),
+              ),
             const SizedBox(width: 8),
             BusyButton(
-              label: widget.picking ? 'إضافة الأصناف' : 'طلب جديد من المحدد',
+              label: widget.picking
+                  ? tr('إضافة الأصناف', 'Add items')
+                  : tr('طلب جديد من المحدد', 'New order from selected'),
               onPressed: _useSelected,
             ),
           ]),
@@ -281,17 +304,17 @@ class _OrderCard extends StatelessWidget {
     final date = order.createdAt;
     final items = order.lines
         .map((l) => l.description.isEmpty ? l.code : l.description)
-        .join('، ');
+        .join(tr('، ', ', '));
     final total = Text(
-      '${formatNumber(order.cost)} ج.م',
+      tr('${formatNumber(order.cost)} ج.م', 'EGP ${formatNumber(order.cost)}'),
       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
     );
     return Material(
-      color: selected ? const Color(0xFFEAF1FD) : EesColors.card,
+      color: selected ? EesColors.selected : EesColors.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-            color: selected ? EesColors.blue : EesColors.line,
+            color: selected ? EesColors.accent : EesColors.line,
             width: selected ? 1.6 : 1),
       ),
       clipBehavior: Clip.antiAlias,
@@ -305,29 +328,29 @@ class _OrderCard extends StatelessWidget {
             Checkbox(
               value: selected,
               onChanged: (_) => onToggle(),
-              semanticLabel: 'تحديد طلب ${order.customerName}',
+              semanticLabel: tr('تحديد طلب ${order.customerName}',
+                  'Select the order for ${order.customerName}'),
             ),
             const SizedBox(width: 4),
             Expanded(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(order.customerName,
+                  NameText(order.customerName,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w700)),
                   Text(
-                    '${date.day}/${date.month}/${date.year}، '
-                    '${_itemCount(order.lines.length)}',
-                    style:
-                        const TextStyle(fontSize: 14, color: EesColors.muted),
+                    tr(
+                        '${date.day}/${date.month}/${date.year}، '
+                            '${_itemCount(order.lines.length)}',
+                        '${date.day}/${date.month}/${date.year}, '
+                            '${_itemCount(order.lines.length)}'),
+                    style: TextStyle(fontSize: 14, color: EesColors.muted),
                   ),
-                  Text(items,
+                  NameText(items,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 14, color: EesColors.muted)),
+                      style: TextStyle(fontSize: 14, color: EesColors.muted)),
                   if (phone) total,
                 ],
               ),
@@ -340,9 +363,9 @@ class _OrderCard extends StatelessWidget {
   }
 
   static String _itemCount(int n) => switch (n) {
-        1 => 'صنف واحد',
-        2 => 'صنفان',
-        >= 3 && <= 10 => '$n أصناف',
-        _ => '$n صنفًا',
+        1 => tr('صنف واحد', '1 item'),
+        2 => tr('صنفان', '2 items'),
+        >= 3 && <= 10 => tr('$n أصناف', '$n items'),
+        _ => tr('$n صنفًا', '$n items'),
       };
 }

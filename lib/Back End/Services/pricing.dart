@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 
@@ -13,7 +14,6 @@ enum CableMetal {
   /// 8.96 g/cm³ x pi/4 = 0.70 kg per 100 m of 1 mm wire.
   copper(
     storedName: 'النحاس',
-    label: 'النحاس',
     weightFactor: 0.7,
     density: 8.96,
   ),
@@ -21,14 +21,12 @@ enum CableMetal {
   /// 2.70 g/cm³ x pi/4 = 0.212 kg per 100 m of 1 mm wire.
   aluminium(
     storedName: 'الومنيوم',
-    label: 'الألومنيوم',
     weightFactor: 0.212,
     density: 2.70,
   );
 
   const CableMetal({
     required this.storedName,
-    required this.label,
     required this.weightFactor,
     required this.density,
   });
@@ -37,8 +35,11 @@ enum CableMetal {
   /// spelling, so do not correct it.
   final String storedName;
 
-  /// Spelling shown to people.
-  final String label;
+  /// Name shown to people.
+  String get label => switch (this) {
+        copper => tr('النحاس', 'Copper'),
+        aluminium => tr('الألومنيوم', 'Aluminium'),
+      };
 
   /// kg per 100 m of a single 1 mm wire.
   final double weightFactor;

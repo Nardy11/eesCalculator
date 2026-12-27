@@ -1,10 +1,11 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Back%20End/Services/order_templates.dart';
-import 'package:ees_calculator/Back%20End/Services/pricing.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
 import 'package:ees_calculator/Front%20End/widgets/app_services.dart';
 import 'package:ees_calculator/Front%20End/widgets/feedback.dart';
+import 'package:ees_calculator/Front%20End/widgets/name_text.dart';
 import 'package:flutter/material.dart';
 
 /// Lets the person choose saved products. Products whose [productKey] is in
@@ -85,16 +86,18 @@ class _ProductPickerState extends State<_ProductPicker> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('اختيار منتجات',
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+            Text(tr('اختيار منتجات', 'Choose products'),
+                style:
+                    const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             TextField(
               controller: _search,
               onChanged: (_) => setState(() {}),
               style: const TextStyle(fontSize: 16),
-              decoration: const InputDecoration(
-                hintText: 'ابحث بالكود أو الوصف',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText:
+                    tr('ابحث بالكود أو الوصف', 'Search by code or description'),
+                prefixIcon: const Icon(Icons.search),
               ),
             ),
             const SizedBox(height: 10),
@@ -104,8 +107,9 @@ class _ProductPickerState extends State<_ProductPicker> {
               Expanded(
                 child: BusyButton(
                   label: _chosen.isEmpty
-                      ? 'إضافة إلى الطلب'
-                      : 'إضافة إلى الطلب (${_chosen.length})',
+                      ? tr('إضافة إلى الطلب', 'Add to order')
+                      : tr('إضافة إلى الطلب (${_chosen.length})',
+                          'Add to order (${_chosen.length})'),
                   onPressed: _chosen.isEmpty
                       ? null
                       : () => Navigator.pop(context, _chosen),
@@ -114,7 +118,7 @@ class _ProductPickerState extends State<_ProductPicker> {
               const SizedBox(width: 10),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('إلغاء'),
+                child: Text(tr('إلغاء', 'Cancel')),
               ),
             ]),
           ],
@@ -125,9 +129,10 @@ class _ProductPickerState extends State<_ProductPicker> {
     if (_failed) {
       return EmptyState(
         icon: Icons.cloud_off_outlined,
-        title: 'تعذر تحميل المنتجات',
-        body: 'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.',
-        actionLabel: 'إعادة المحاولة',
+        title: tr('تعذر تحميل المنتجات', 'Could not load the products'),
+        body: tr('تحقق من اتصال الإنترنت ثم حاول مرة أخرى.',
+            'Check your internet connection and try again.'),
+        actionLabel: tr('إعادة المحاولة', 'Try again'),
         onAction: _load,
       );
     }
@@ -141,18 +146,18 @@ class _ProductPickerState extends State<_ProductPicker> {
           p,
     ];
     if (visible.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.search_off,
-        title: 'لا توجد منتجات',
-        body: 'جرّب بحثًا آخر، أو أضف منتجًا جديدًا من صفحة الطلب.',
+        title: tr('لا توجد منتجات', 'No products'),
+        body: tr('جرّب بحثًا آخر، أو أضف منتجًا جديدًا من صفحة الطلب.',
+            'Try another search, or add a new product from the order page.'),
       );
     }
     return Material(
       color: Colors.transparent,
       child: ListView.separated(
         itemCount: visible.length,
-        separatorBuilder: (_, __) =>
-            const Divider(height: 1, color: EesColors.line),
+        separatorBuilder: (_, __) => Divider(height: 1, color: EesColors.line),
         itemBuilder: (_, i) {
           final product = visible[i];
           final added = widget.alreadyAdded
@@ -166,25 +171,18 @@ class _ProductPickerState extends State<_ProductPicker> {
                 : (_) => setState(() {
                       if (!_chosen.remove(product)) _chosen.add(product);
                     }),
-            title: Text(product.productDescription,
+            title: NameText(product.productDescription,
                 style:
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             subtitle: Text(
               added
-                  ? 'موجود في الطلب'
-                  : 'كود ${product.code}، ${product.metal.label}، '
-                      '${formatCompact(product.numberOfMeters)} متر',
-              style: const TextStyle(fontSize: 14, color: EesColors.muted),
-            ),
-            secondary: Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: product.metal == CableMetal.copper
-                    ? EesColors.copper
-                    : EesColors.aluminium,
-              ),
+                  ? tr('موجود في الطلب', 'Already in the order')
+                  : tr(
+                      'كود ${product.code}، ${product.metal.label}، '
+                          '${formatCompact(product.numberOfMeters)} متر',
+                      'Code ${product.code}, ${product.metal.label.toLowerCase()}, '
+                          '${formatCompact(product.numberOfMeters)} m'),
+              style: TextStyle(fontSize: 14, color: EesColors.muted),
             ),
           );
         },

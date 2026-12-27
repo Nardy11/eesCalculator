@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/config/company_info.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -33,7 +34,8 @@ Future<Uint8List> buildPdfReport(
       pageTheme: pw.PageTheme(
         pageFormat: format,
         margin: const pw.EdgeInsets.fromLTRB(28, 0, 28, 22),
-        textDirection: pw.TextDirection.rtl,
+        textDirection:
+            data.language.isRtl ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         theme: pw.ThemeData.withFont(
           base: pw.Font.ttf(regularFont),
           bold: pw.Font.ttf(boldFont),
@@ -49,7 +51,7 @@ Future<Uint8List> buildPdfReport(
         ),
       ),
       header: (context) => _header(context, data, logoImage, format.width),
-      footer: _footer,
+      footer: (context) => inLanguage(data.language, () => _footer(context)),
       build: (context) => [
         _facts(data),
         pw.SizedBox(height: 12),
@@ -61,7 +63,8 @@ Future<Uint8List> buildPdfReport(
         pw.SizedBox(height: 14),
         for (final note in data.notes.split('\n'))
           pw.Text(note,
-              textAlign: pw.TextAlign.right,
+              textDirection: _direction(note),
+              textAlign: _start(data),
               style: const pw.TextStyle(fontSize: 8.5, color: _muted)),
       ],
     ),
@@ -124,7 +127,9 @@ pw.Widget _footer(pw.Context context) {
     child: pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
-        pw.Text('صفحة ${context.pageNumber} من ${context.pagesCount}',
+        pw.Text(
+            tr('صفحة ${context.pageNumber} من ${context.pagesCount}',
+                'Page ${context.pageNumber} of ${context.pagesCount}'),
             style: style),
         if (details.isNotEmpty)
           pw.Expanded(
@@ -153,6 +158,7 @@ pw.Widget _facts(ReportData data) => pw.Wrap(
               pw.Text(fact.label,
                   style: const pw.TextStyle(fontSize: 8, color: _muted)),
               pw.Text(fact.value,
+                  textDirection: _direction(fact.value),
                   style: pw.TextStyle(
                       fontSize: 10.5, fontWeight: pw.FontWeight.bold)),
             ],
@@ -169,10 +175,8 @@ pw.Widget _table(ReportData data) {
         padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 5),
         child: pw.Text(
           text,
-          textDirection: header || column.isText
-              ? pw.TextDirection.rtl
-              : pw.TextDirection.ltr,
-          textAlign: column.isText ? pw.TextAlign.right : pw.TextAlign.center,
+          textDirection: _direction(text),
+          textAlign: column.isText ? _start(data) : pw.TextAlign.center,
           style: pw.TextStyle(
             fontSize: size,
             fontWeight: header ? pw.FontWeight.bold : null,
@@ -181,11 +185,13 @@ pw.Widget _table(ReportData data) {
         ),
       );
 
-  // The PDF library always lays tables out left to right, so the columns are
-  // reversed to put the first one on the right.
+  // The PDF library always lays tables out left to right, so in Arabic the
+  // columns are reversed to put the first one on the right.
+  final rtl = data.language.isRtl;
+  int place(int column) => rtl ? count - 1 - column : column;
   List<pw.Widget> cells(List<String> texts, {bool header = false}) => [
-        for (var i = count - 1; i >= 0; i--)
-          cell(texts[i], data.columns[i], header: header),
+        for (var i = 0; i < count; i++)
+          cell(texts[place(i)], data.columns[place(i)], header: header),
       ];
 
   return pw.Table(
@@ -196,7 +202,7 @@ pw.Widget _table(ReportData data) {
     defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
     columnWidths: {
       for (var i = 0; i < count; i++)
-        count - 1 - i: pw.FlexColumnWidth(data.columns[i].width),
+        place(i): pw.FlexColumnWidth(data.columns[i].width),
     },
     children: [
       pw.TableRow(
@@ -215,7 +221,9 @@ pw.Widget _table(ReportData data) {
 }
 
 pw.Widget _totals(ReportData data) => pw.Align(
-      alignment: pw.Alignment.centerLeft,
+      alignment: data.language.isRtl
+          ? pw.Alignment.centerLeft
+          : pw.Alignment.centerRight,
       child: pw.SizedBox(
         width: 270,
         child: pw.Column(
@@ -247,3 +255,13 @@ pw.TextStyle _totalStyle(ReportValue total) => pw.TextStyle(
       fontWeight: total.emphasised ? pw.FontWeight.bold : null,
       color: total.emphasised ? PdfColors.white : _navy,
     );
+
+pw.TextAlign _start(ReportData data) =>
+    data.language.isRtl ? pw.TextAlign.right : pw.TextAlign.left;
+
+/// Arabic letters are only joined in right-to-left text, so names typed in
+/// Arabic need it in English reports too.
+pw.TextDirection _direction(String text) =>
+    RegExp(r'[\u0600-\u06FF]').hasMatch(text)
+        ? pw.TextDirection.rtl
+        : pw.TextDirection.ltr;

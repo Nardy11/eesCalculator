@@ -1,14 +1,17 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Models/order.dart';
 import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
 
 enum ReportAudience {
-  internal('داخلي'),
-  customer('للعميل');
+  internal,
+  customer;
 
-  const ReportAudience(this.label);
-  final String label;
+  String get label => switch (this) {
+        internal => tr('داخلي', 'Internal'),
+        customer => tr('للعميل', 'For the customer'),
+      };
 }
 
 enum ReportFormat {
@@ -27,6 +30,7 @@ class ReportOptions {
     required this.audience,
     required this.preparedBy,
     required this.date,
+    this.language = AppLanguage.arabic,
     this.customerName = '',
     this.notes = '',
     this.marginPercent = 0,
@@ -38,6 +42,7 @@ class ReportOptions {
   final ReportAudience audience;
   final String preparedBy;
   final DateTime date;
+  final AppLanguage language;
 
   /// The saved order's own reference, or one made from [date].
   final String reference;
@@ -57,7 +62,7 @@ class ReportColumn {
   /// Width relative to the other columns.
   final double width;
 
-  /// Text is written right to left, numbers left to right.
+  /// Text starts at the edge, numbers are centred.
   final bool isText;
 }
 
@@ -74,6 +79,7 @@ class ReportValue {
 /// formats always show the same numbers.
 class ReportData {
   const ReportData({
+    required this.language,
     required this.title,
     required this.reference,
     required this.fileName,
@@ -86,6 +92,7 @@ class ReportData {
     required this.landscape,
   });
 
+  final AppLanguage language;
   final String title;
   final String reference;
 
@@ -102,6 +109,24 @@ class ReportData {
   final bool landscape;
 
   factory ReportData.priceList({
+    required List<Products> products,
+    required CableMetal metal,
+    required double metalPrice,
+    required double plasticPrice,
+    required ReportOptions options,
+  }) =>
+      inLanguage(
+        options.language,
+        () => _priceList(
+          products: products,
+          metal: metal,
+          metalPrice: metalPrice,
+          plasticPrice: plasticPrice,
+          options: options,
+        ),
+      );
+
+  static ReportData _priceList({
     required List<Products> products,
     required CableMetal metal,
     required double metalPrice,
@@ -136,43 +161,54 @@ class ReportData {
       ]);
     }
     return ReportData(
+      language: options.language,
       title: internal
-          ? 'تقرير تكلفة منتجات ${metal.label}'
-          : 'قائمة أسعار كابلات ${metal.label}',
+          ? tr('تقرير تكلفة منتجات ${metal.label}',
+              '${metal.label} product cost report')
+          : tr('قائمة أسعار كابلات ${metal.label}',
+              '${metal.label} cable price list'),
       reference: options.reference,
       fileName: _fileName('price-list-${metal.name}', options),
       details: _details(options),
       prices: internal
           ? [
-              _perKg('سعر ${metal.label}', metalPrice),
-              _perKg('سعر البلاستيك', plasticPrice),
+              _perKg(
+                  tr('سعر ${metal.label}', '${metal.label} price'), metalPrice),
+              _perKg(tr('سعر البلاستيك', 'Plastic price'), plasticPrice),
             ]
           : const [],
       columns: [
-        const ReportColumn('كود', width: 1.1, isText: true),
-        ReportColumn('وصف الصنف', width: internal ? 2.8 : 4, isText: true),
-        if (internal) ...const [
-          ReportColumn('قطر السلك (مم)', width: .9),
-          ReportColumn('عدد الأطراف', width: .9),
-        ],
-        const ReportColumn('عدد الأمتار', width: 1),
+        ReportColumn(tr('كود', 'Code'), width: 1.1, isText: true),
+        ReportColumn(tr('وصف الصنف', 'Description'),
+            width: internal ? 2.8 : 4, isText: true),
         if (internal) ...[
-          ReportColumn('وزن ${metal.label} (كجم)', width: 1.15),
-          const ReportColumn('وزن اللفة (كجم)', width: 1),
-          const ReportColumn('وزن البلاستيك (كجم)', width: 1.1),
-          ReportColumn('تكلفة ${metal.label}', width: 1.25),
-          const ReportColumn('تكلفة البلاستيك', width: 1.15),
-          const ReportColumn('تكلفة الخامات', width: 1.25),
-          const ReportColumn('الجدل للكيلو', width: .95),
-          const ReportColumn('المصنعية', width: 1.1),
+          ReportColumn(tr('قطر السلك (مم)', 'Wire diameter (mm)'), width: .9),
+          ReportColumn(tr('عدد الأطراف', 'Number of ends'), width: .9),
         ],
-        const ReportColumn('ثمن اللفة', width: 1.3),
-        const ReportColumn('ثمن اللفة بالفاتورة', width: 1.35),
+        ReportColumn(tr('عدد الأمتار', 'Length (m)'), width: 1),
+        if (internal) ...[
+          ReportColumn(
+              tr('وزن ${metal.label} (كجم)', '${metal.label} weight (kg)'),
+              width: 1.15),
+          ReportColumn(tr('وزن اللفة (كجم)', 'Coil weight (kg)'), width: 1),
+          ReportColumn(tr('وزن البلاستيك (كجم)', 'Plastic weight (kg)'),
+              width: 1.1),
+          ReportColumn(tr('تكلفة ${metal.label}', '${metal.label} cost'),
+              width: 1.25),
+          ReportColumn(tr('تكلفة البلاستيك', 'Plastic cost'), width: 1.15),
+          ReportColumn(tr('تكلفة الخامات', 'Material cost'), width: 1.25),
+          ReportColumn(tr('الجدل للكيلو', 'Twisting per kg'), width: .95),
+          ReportColumn(tr('المصنعية', 'Manufacturing'), width: 1.4),
+        ],
+        ReportColumn(tr('ثمن اللفة', 'Coil price'), width: 1.3),
+        ReportColumn(tr('ثمن اللفة بالفاتورة', 'Coil price with VAT'),
+            width: 1.35),
       ],
       rows: rows,
       totals: const [],
       notes: _joinNotes(
-          'الأسعار بالجنيه المصري. ثمن اللفة بالفاتورة يشمل ضريبة القيمة المضافة 14%.',
+          tr('الأسعار بالجنيه المصري. ثمن اللفة بالفاتورة يشمل ضريبة القيمة المضافة 14%.',
+              'Prices are in Egyptian pounds. The coil price with VAT includes 14% VAT.'),
           options.notes),
       landscape: internal,
     );
@@ -183,35 +219,41 @@ class ReportData {
     required MaterialPrices prices,
     required ReportOptions options,
   }) =>
-      options.audience == ReportAudience.internal
-          ? _orderCost(lines, prices, options)
-          : _quotation(lines, prices, options);
+      inLanguage(
+        options.language,
+        () => options.audience == ReportAudience.internal
+            ? _orderCost(lines, prices, options)
+            : _quotation(lines, prices, options),
+      );
 
   static ReportData _orderCost(
       List<OrderLine> lines, MaterialPrices prices, ReportOptions options) {
     final totals = OrderTotals.of(lines, prices);
     return ReportData(
-      title: 'تقرير تكلفة طلب عميل',
+      language: options.language,
+      title: tr('تقرير تكلفة طلب عميل', 'Customer order cost report'),
       reference: options.reference,
       fileName: _fileName('order-cost', options),
       details: _details(options),
       prices: [
-        _perKg('سعر النحاس', prices.copper),
-        _perKg('سعر الألومنيوم', prices.aluminium),
-        _perKg('سعر البلاستيك', prices.plastic),
+        _perKg(tr('سعر النحاس', 'Copper price'), prices.copper),
+        _perKg(tr('سعر الألومنيوم', 'Aluminium price'), prices.aluminium),
+        _perKg(tr('سعر البلاستيك', 'Plastic price'), prices.plastic),
       ],
-      columns: const [
-        ReportColumn('كود', width: 1.1, isText: true),
-        ReportColumn('وصف الصنف', width: 3, isText: true),
-        ReportColumn('الكمية', width: .9),
-        ReportColumn('وزن النحاس (كجم)', width: 1.1),
-        ReportColumn('وزن الألومنيوم (كجم)', width: 1.2),
-        ReportColumn('وزن البلاستيك (كجم)', width: 1.1),
-        ReportColumn('تكلفة النحاس', width: 1.25),
-        ReportColumn('تكلفة الألومنيوم', width: 1.25),
-        ReportColumn('تكلفة البلاستيك', width: 1.2),
-        ReportColumn('المصنعية', width: 1.1),
-        ReportColumn('الإجمالي', width: 1.4),
+      columns: [
+        ReportColumn(tr('كود', 'Code'), width: 1.1, isText: true),
+        ReportColumn(tr('وصف الصنف', 'Description'), width: 3, isText: true),
+        ReportColumn(tr('الكمية', 'Quantity'), width: .9),
+        ReportColumn(tr('وزن النحاس (كجم)', 'Copper weight (kg)'), width: 1.1),
+        ReportColumn(tr('وزن الألومنيوم (كجم)', 'Aluminium weight (kg)'),
+            width: 1.2),
+        ReportColumn(tr('وزن البلاستيك (كجم)', 'Plastic weight (kg)'),
+            width: 1.1),
+        ReportColumn(tr('تكلفة النحاس', 'Copper cost'), width: 1.25),
+        ReportColumn(tr('تكلفة الألومنيوم', 'Aluminium cost'), width: 1.25),
+        ReportColumn(tr('تكلفة البلاستيك', 'Plastic cost'), width: 1.2),
+        ReportColumn(tr('المصنعية', 'Manufacturing'), width: 1.4),
+        ReportColumn(tr('الإجمالي', 'Total'), width: 1.4),
       ],
       rows: [
         for (final line in lines)
@@ -231,16 +273,26 @@ class ReportData {
       ],
       totals: [
         ReportValue(
-            'إجمالي وزن النحاس', '${formatNumber(totals.copperWeight)} كجم'),
-        ReportValue('إجمالي وزن الألومنيوم',
-            '${formatNumber(totals.aluminiumWeight)} كجم'),
-        ReportValue('إجمالي وزن البلاستيك',
-            '${formatNumber(totals.plasticWeight)} كجم'),
-        ReportValue('إجمالي المصنعية', _money(totals.manufacturingCost)),
-        ReportValue('تكلفة الطلب', _money(totals.cost), emphasised: true),
+            tr('إجمالي وزن النحاس', 'Total copper weight'),
+            tr('${formatNumber(totals.copperWeight)} كجم',
+                '${formatNumber(totals.copperWeight)} kg')),
+        ReportValue(
+            tr('إجمالي وزن الألومنيوم', 'Total aluminium weight'),
+            tr('${formatNumber(totals.aluminiumWeight)} كجم',
+                '${formatNumber(totals.aluminiumWeight)} kg')),
+        ReportValue(
+            tr('إجمالي وزن البلاستيك', 'Total plastic weight'),
+            tr('${formatNumber(totals.plasticWeight)} كجم',
+                '${formatNumber(totals.plasticWeight)} kg')),
+        ReportValue(tr('إجمالي المصنعية', 'Total manufacturing'),
+            _money(totals.manufacturingCost)),
+        ReportValue(tr('تكلفة الطلب', 'Order cost'), _money(totals.cost),
+            emphasised: true),
       ],
       notes: _joinNotes(
-          'الأسعار بالجنيه المصري. الأوزان لإجمالي الكمية.', options.notes),
+          tr('الأسعار بالجنيه المصري. الأوزان لإجمالي الكمية.',
+              'Prices are in Egyptian pounds. Weights are for the full quantity.'),
+          options.notes),
       landscape: true,
     );
   }
@@ -253,17 +305,18 @@ class ReportData {
         lines.fold(0.0, (sum, line) => sum + line.linePrice(prices, margin)));
     final vat = roundMoney(subtotal * vatRate);
     return ReportData(
-      title: 'عرض سعر',
+      language: options.language,
+      title: tr('عرض سعر', 'Quotation'),
       reference: options.reference,
       fileName: _fileName('quotation', options),
       details: _details(options),
       prices: const [],
-      columns: const [
-        ReportColumn('كود', width: 1.1, isText: true),
-        ReportColumn('وصف الصنف', width: 4, isText: true),
-        ReportColumn('الكمية', width: 1),
-        ReportColumn('سعر الوحدة', width: 1.4),
-        ReportColumn('الإجمالي', width: 1.6),
+      columns: [
+        ReportColumn(tr('كود', 'Code'), width: 1.1, isText: true),
+        ReportColumn(tr('وصف الصنف', 'Description'), width: 4, isText: true),
+        ReportColumn(tr('الكمية', 'Quantity'), width: 1),
+        ReportColumn(tr('سعر الوحدة', 'Unit price'), width: 1.4),
+        ReportColumn(tr('الإجمالي', 'Total'), width: 1.6),
       ],
       rows: [
         for (final line in lines)
@@ -277,33 +330,43 @@ class ReportData {
       ],
       totals: options.includeVat
           ? [
-              ReportValue('الإجمالي قبل الضريبة', _money(subtotal)),
-              ReportValue('ضريبة القيمة المضافة 14%', _money(vat)),
-              ReportValue('الإجمالي', _money(subtotal + vat), emphasised: true),
+              ReportValue(
+                  tr('الإجمالي قبل الضريبة', 'Subtotal'), _money(subtotal)),
+              ReportValue(
+                  tr('ضريبة القيمة المضافة 14%', 'VAT 14%'), _money(vat)),
+              ReportValue(tr('الإجمالي', 'Total'), _money(subtotal + vat),
+                  emphasised: true),
             ]
-          : [ReportValue('الإجمالي', _money(subtotal), emphasised: true)],
+          : [
+              ReportValue(tr('الإجمالي', 'Total'), _money(subtotal),
+                  emphasised: true)
+            ],
       notes: _joinNotes(
           options.includeVat
-              ? 'الأسعار بالجنيه المصري.'
-              : 'الأسعار بالجنيه المصري ولا تشمل ضريبة القيمة المضافة.',
+              ? tr('الأسعار بالجنيه المصري.', 'Prices are in Egyptian pounds.')
+              : tr('الأسعار بالجنيه المصري ولا تشمل ضريبة القيمة المضافة.',
+                  'Prices are in Egyptian pounds and do not include VAT.'),
           options.notes),
       landscape: false,
     );
   }
 
   static List<ReportValue> _details(ReportOptions options) => [
-        ReportValue('التاريخ', _date(options.date)),
-        ReportValue('رقم المرجع', options.reference),
+        ReportValue(tr('التاريخ', 'Date'), _date(options.date)),
+        ReportValue(tr('رقم المرجع', 'Reference'), options.reference),
         if (options.customerName.trim().isNotEmpty)
-          ReportValue('العميل', options.customerName.trim()),
+          ReportValue(tr('العميل', 'Customer'), options.customerName.trim()),
         if (options.preparedBy.trim().isNotEmpty)
-          ReportValue('أعده', options.preparedBy.trim()),
+          ReportValue(tr('أعده', 'Prepared by'), options.preparedBy.trim()),
       ];
 
-  static ReportValue _perKg(String label, double price) =>
-      ReportValue(label, '${formatNumber(price)} ج.م للكيلو');
+  static ReportValue _perKg(String label, double price) => ReportValue(
+      label,
+      tr('${formatNumber(price)} ج.م للكيلو',
+          'EGP ${formatNumber(price)} per kg'));
 
-  static String _money(double value) => '${formatNumber(value)} ج.م';
+  static String _money(double value) =>
+      tr('${formatNumber(value)} ج.م', 'EGP ${formatNumber(value)}');
 
   static String _joinNotes(String standard, String extra) =>
       extra.trim().isEmpty ? standard : '${extra.trim()}\n$standard';

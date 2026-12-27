@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Models/order.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Back%20End/Services/order_templates.dart';
@@ -75,8 +76,8 @@ class _PricesEnteringPageState extends State<PricesEnteringPage> {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-        title: 'أسعار الخامات',
-        subtitle: 'طلب جديد',
+        title: tr('أسعار الخامات', 'Material prices'),
+        subtitle: tr('طلب جديد', 'New order'),
         metal: widget.metal,
         child: PageBody(
           maxWidth: 460,
@@ -85,26 +86,35 @@ class _PricesEnteringPageState extends State<PricesEnteringPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text('أسعار اليوم للكيلو',
-                    style:
-                        TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                Text(tr('أسعار اليوم للكيلو', 'Today\'s prices per kg'),
+                    style: const TextStyle(
+                        fontSize: 24, fontWeight: FontWeight.w700)),
                 Text(
                     widget.templates.isEmpty
-                        ? 'اكتب 0 للخامة غير المستخدمة في هذا الطلب.'
-                        : 'هذه أسعار آخر طلب محدد. حدّثها بأسعار اليوم.',
-                    style:
-                        const TextStyle(fontSize: 16, color: EesColors.muted)),
+                        ? tr('اكتب 0 للخامة غير المستخدمة في هذا الطلب.',
+                            'Enter 0 for a material this order does not use.')
+                        : tr('هذه أسعار آخر طلب محدد. حدّثها بأسعار اليوم.',
+                            'These are the prices of the newest selected order. Update them to today\'s.'),
+                    style: TextStyle(fontSize: 16, color: EesColors.muted)),
                 const SizedBox(height: 22),
                 for (final (key, label, controller) in [
-                  ('copperPrice', 'سعر النحاس', _copper),
-                  ('aluminiumPrice', 'سعر الألومنيوم', _aluminium),
-                  ('plasticPrice', 'سعر البلاستيك', _plastic),
+                  ('copperPrice', tr('سعر النحاس', 'Copper price'), _copper),
+                  (
+                    'aluminiumPrice',
+                    tr('سعر الألومنيوم', 'Aluminium price'),
+                    _aluminium
+                  ),
+                  (
+                    'plasticPrice',
+                    tr('سعر البلاستيك', 'Plastic price'),
+                    _plastic
+                  ),
                 ]) ...[
                   LabelledField.number(
                     key: Key(key),
                     label: label,
                     controller: controller,
-                    unit: 'جنيه للكيلو',
+                    unit: tr('جنيه للكيلو', 'EGP per kg'),
                     validator: numberRule(allowZero: true),
                     textInputAction: controller == _plastic
                         ? TextInputAction.done
@@ -118,7 +128,7 @@ class _PricesEnteringPageState extends State<PricesEnteringPage> {
                 FilledButton(
                   onPressed: _openOrder,
                   style: boltButton,
-                  child: const Text('كتابة بنود الطلب'),
+                  child: Text(tr('كتابة بنود الطلب', 'Continue to items')),
                 ),
               ],
             ),

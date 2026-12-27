@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
 import 'package:ees_calculator/Front%20End/theme/app_theme.dart';
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
@@ -16,9 +17,9 @@ void showMessage(
   SnackBarAction? action,
 }) {
   final (icon, color) = switch (kind) {
-    MessageKind.success => (Icons.check_circle_outline, EesColors.success),
-    MessageKind.error => (Icons.error_outline, EesColors.error),
-    MessageKind.info => (Icons.info_outline, EesColors.navy),
+    MessageKind.success => (Icons.check_circle_outline, EesColors.successFill),
+    MessageKind.error => (Icons.error_outline, EesColors.errorFill),
+    MessageKind.info => (Icons.info_outline, EesColors.blue),
   };
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -40,7 +41,7 @@ Future<bool> confirm(
   required String title,
   required String body,
   required String confirmLabel,
-  String cancelLabel = 'إلغاء',
+  String? cancelLabel,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -51,7 +52,7 @@ Future<bool> confirm(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(cancelLabel),
+            child: Text(cancelLabel ?? tr('إلغاء', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
@@ -139,8 +140,7 @@ class EmptyState extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(body,
                     textAlign: TextAlign.center,
-                    style:
-                        const TextStyle(fontSize: 16, color: EesColors.muted)),
+                    style: TextStyle(fontSize: 16, color: EesColors.muted)),
                 if (actionLabel != null) ...[
                   const SizedBox(height: 20),
                   FilledButton(onPressed: onAction, child: Text(actionLabel!)),
@@ -182,7 +182,7 @@ class _SkeletonRowsState extends State<SkeletonRows>
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'جارٍ تحميل المنتجات',
+        label: tr('جارٍ تحميل المنتجات', 'Loading'),
         child: FadeTransition(
           opacity: Tween(begin: .45, end: 1.0).animate(_controller),
           child: ListView.separated(
@@ -192,7 +192,7 @@ class _SkeletonRowsState extends State<SkeletonRows>
             itemBuilder: (_, __) => Container(
               height: widget.rowHeight,
               decoration: BoxDecoration(
-                color: const Color(0xFFE1E8F3),
+                color: EesColors.tint,
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -206,8 +206,13 @@ class AnimatedNumber extends StatelessWidget {
   const AnimatedNumber(this.value, {super.key, this.unit, required this.style});
 
   final double value;
+
+  /// A currency: after the number in Arabic, before it in English.
   final String? unit;
   final TextStyle style;
+
+  String _withUnit(double number) =>
+      tr('${formatNumber(number)} $unit', '$unit ${formatNumber(number)}');
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
@@ -220,10 +225,9 @@ class AnimatedNumber extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
           child: Text(
-            unit == null ? formatNumber(shown) : '${formatNumber(shown)} $unit',
-            semanticsLabel: unit == null
-                ? formatNumber(value)
-                : '${formatNumber(value)} $unit',
+            unit == null ? formatNumber(shown) : _withUnit(shown),
+            semanticsLabel:
+                unit == null ? formatNumber(value) : _withUnit(value),
             maxLines: 1,
             style: style,
           ),
@@ -248,7 +252,7 @@ class ValueLine extends StatelessWidget {
               child: Text(label,
                   style: TextStyle(
                       fontSize: 15,
-                      color: strong ? EesColors.navy : EesColors.muted,
+                      color: strong ? EesColors.ink : EesColors.muted,
                       fontWeight: strong ? FontWeight.w600 : null)),
             ),
             const SizedBox(width: 12),

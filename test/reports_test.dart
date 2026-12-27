@@ -5,6 +5,7 @@ import 'package:ees_calculator/Back%20End/Models/products.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_saver.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xml/xml.dart';
 
@@ -29,9 +30,11 @@ const _lines = [
 ];
 
 ReportOptions _options(ReportAudience audience,
-        {ReportFormat format = ReportFormat.pdf}) =>
+        {ReportFormat format = ReportFormat.pdf,
+        AppLanguage language = AppLanguage.arabic}) =>
     ReportOptions(
       format: format,
+      language: language,
       audience: audience,
       preparedBy: 'أحمد',
       date: DateTime(2026, 1, 5, 9, 3, 7),
@@ -40,7 +43,9 @@ ReportOptions _options(ReportAudience audience,
       includeVat: true,
     );
 
-ReportData _list(ReportAudience audience, int copies) => ReportData.priceList(
+ReportData _list(ReportAudience audience, int copies,
+        {AppLanguage language = AppLanguage.arabic}) =>
+    ReportData.priceList(
       products: [
         for (var i = 0; i < copies; i++)
           for (final d in sampleDocuments)
@@ -49,11 +54,15 @@ ReportData _list(ReportAudience audience, int copies) => ReportData.priceList(
       metal: CableMetal.copper,
       metalPrice: 485.5,
       plasticPrice: 62,
-      options: _options(audience),
+      options: _options(audience, language: language),
     );
 
-ReportData _order(ReportAudience audience) => ReportData.customerOrder(
-    lines: _lines, prices: _prices, options: _options(audience));
+ReportData _order(ReportAudience audience,
+        {AppLanguage language = AppLanguage.arabic}) =>
+    ReportData.customerOrder(
+        lines: _lines,
+        prices: _prices,
+        options: _options(audience, language: language));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -86,6 +95,39 @@ void main() {
         for (final row in report.rows) {
           expect(row, hasLength(report.columns.length));
         }
+      }
+    }
+  });
+
+  test('English reports have no Arabic labels', () async {
+    final arabic = RegExp('[\u0600-\u06FF]');
+    for (final audience in ReportAudience.values) {
+      for (final report in [
+        _list(audience, 1, language: AppLanguage.english),
+        _order(audience, language: AppLanguage.english),
+      ]) {
+        final labels = [
+          report.title,
+          report.notes,
+          for (final c in report.columns) c.title,
+          for (final v in [
+            ...report.details,
+            ...report.prices,
+            ...report.totals
+          ])
+            v.label,
+          for (final v in [...report.prices, ...report.totals]) v.value,
+        ];
+        expect(labels.where(arabic.hasMatch), isEmpty);
+        for (final format in ReportFormat.values) {
+          expect(await const ReportSaver().build(report, format), isNotEmpty);
+        }
+        final word = await const ReportSaver().build(report, ReportFormat.word);
+        final page = utf8.decode(ZipDecoder()
+            .decodeBytes(word)
+            .findFile('word/document.xml')!
+            .readBytes()!);
+        expect(page, isNot(contains('w:bidiVisual')));
       }
     }
   });

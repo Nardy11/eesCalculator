@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Services/pricing.dart';
 import 'package:ees_calculator/Front%20End/orderspage.dart';
 import 'package:ees_calculator/Front%20End/priceenteringpage.dart';
@@ -15,28 +16,31 @@ class FunctionSelectionPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageFrame(
-        title: 'كابلات ${metal.label}',
+        title: tr('كابلات ${metal.label}', '${metal.label} cables'),
         metal: metal,
         child: PageBody(
           maxWidth: 820,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('ماذا تريد أن تفعل؟',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+              Text(tr('ماذا تريد أن تفعل؟', 'What do you want to do?'),
+                  style: const TextStyle(
+                      fontSize: 26, fontWeight: FontWeight.w700)),
               const SizedBox(height: 22),
               ChoicePair(
                 first: ChoiceTile(
                   art: const _Art(Icons.table_chart_outlined),
-                  title: 'المنتجات والأسعار',
-                  body: 'اعرض أسعار اللفات أو أضف منتجًا جديدًا',
+                  title: tr('المنتجات والأسعار', 'Products and prices'),
+                  body: tr('اعرض أسعار اللفات أو أضف منتجًا جديدًا',
+                      'See coil prices or add a new product'),
                   onTap: () => _open(context,
                       PriceEnteringPage(metal: metal, username: username)),
                 ),
                 second: ChoiceTile(
                   art: const _Art(Icons.request_quote_outlined),
-                  title: 'طلبات العملاء',
-                  body: 'أنشئ طلبًا، أو افتح الطلبات المحفوظة',
+                  title: tr('طلبات العملاء', 'Customer orders'),
+                  body: tr('أنشئ طلبًا، أو افتح الطلبات المحفوظة',
+                      'Create an order or open saved ones'),
                   onTap: () => _open(
                       context, OrdersPage(metal: metal, username: username)),
                 ),
@@ -56,7 +60,7 @@ class _Art extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-        color: const Color(0xFFE4ECF8),
-        child: Center(child: Icon(icon, size: 48, color: EesColors.blue)),
+        color: EesColors.tint,
+        child: Center(child: Icon(icon, size: 48, color: EesColors.accent)),
       );
 }

@@ -1,3 +1,4 @@
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:ees_calculator/Back%20End/Models/order.dart';
 import 'package:ees_calculator/Back%20End/Reports/report_data.dart';
 import 'package:ees_calculator/Back%20End/Services/number_parser.dart';
@@ -51,7 +52,9 @@ Future<void> showExportSheet(
   }
   final savedAs = await closed;
   if (savedAs != null && context.mounted) {
-    showMessage(context, 'تم حفظ التقرير: $savedAs', kind: MessageKind.success);
+    showMessage(
+        context, tr('تم حفظ التقرير: $savedAs', 'Report saved: $savedAs'),
+        kind: MessageKind.success);
   }
 }
 
@@ -81,6 +84,7 @@ class _ExportSheetState extends State<_ExportSheet> {
   final _formKey = GlobalKey<FormState>();
   var _format = ReportFormat.pdf;
   var _audience = ReportAudience.internal;
+  var _language = AppSettings.instance.language;
   bool _includeVat = false;
   bool _busy = false;
   bool _failed = false;
@@ -111,6 +115,7 @@ class _ExportSheetState extends State<_ExportSheet> {
         audience: _audience,
         preparedBy: widget.preparedBy,
         date: DateTime.now(),
+        language: _language,
         reference: switch (widget.orderDate) {
           final date? => orderReference(date),
           null => null,
@@ -144,11 +149,12 @@ class _ExportSheetState extends State<_ExportSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('تصدير التقرير',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              Text(tr('تصدير التقرير', 'Export report'),
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.w700)),
               const SizedBox(height: 16),
               _choice(
-                'نوع الملف',
+                tr('نوع الملف', 'File type'),
                 ReportFormat.values,
                 _format,
                 (f) => f.label,
@@ -156,7 +162,15 @@ class _ExportSheetState extends State<_ExportSheet> {
               ),
               const SizedBox(height: 16),
               _choice(
-                'لمن التقرير؟',
+                tr('لغة التقرير', 'Report language'),
+                AppLanguage.values,
+                _language,
+                (l) => l.name,
+                (l) => setState(() => _language = l),
+              ),
+              const SizedBox(height: 16),
+              _choice(
+                tr('لمن التقرير؟', 'Who is it for?'),
                 ReportAudience.values,
                 _audience,
                 (a) => a.label,
@@ -165,15 +179,18 @@ class _ExportSheetState extends State<_ExportSheet> {
               const SizedBox(height: 6),
               Text(
                 _audience == ReportAudience.internal
-                    ? 'يعرض الأوزان وتكلفة الخامات بالتفصيل. لا ترسله للعميل.'
-                    : 'يعرض الأصناف والأسعار فقط، بدون تكلفة الخامات.',
-                style: const TextStyle(fontSize: 14, color: EesColors.muted),
+                    ? tr(
+                        'يعرض الأوزان وتكلفة الخامات بالتفصيل. لا ترسله للعميل.',
+                        'Shows weights and material costs in detail. Do not send it to customers.')
+                    : tr('يعرض الأصناف والأسعار فقط، بدون تكلفة الخامات.',
+                        'Shows items and prices only, without material costs.'),
+                style: TextStyle(fontSize: 14, color: EesColors.muted),
               ),
               if (_isQuotation) ...[
                 const SizedBox(height: 16),
                 LabelledField.number(
                   key: const Key('margin'),
-                  label: 'نسبة الربح',
+                  label: tr('نسبة الربح', 'Profit margin'),
                   controller: _margin,
                   unit: '%',
                   validator: numberRule(allowZero: true),
@@ -184,17 +201,19 @@ class _ExportSheetState extends State<_ExportSheet> {
                     margin: const EdgeInsets.only(top: 8),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: EesColors.warningFill,
+                      color: EesColors.tint,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Text(
-                        'النسبة 0، لذلك سيظهر للعميل سعر التكلفة نفسه.',
-                        style: TextStyle(fontSize: 14)),
+                    child: Text(
+                        tr('النسبة 0، لذلك سيظهر للعميل سعر التكلفة نفسه.',
+                            'The margin is 0, so the customer will see your cost price.'),
+                        style: const TextStyle(fontSize: 14)),
                   ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('إضافة ضريبة القيمة المضافة 14%',
-                      style: TextStyle(fontSize: 16)),
+                  title: Text(
+                      tr('إضافة ضريبة القيمة المضافة 14%', 'Add 14% VAT'),
+                      style: const TextStyle(fontSize: 16)),
                   value: _includeVat,
                   onChanged: (value) => setState(() => _includeVat = value),
                 ),
@@ -202,29 +221,32 @@ class _ExportSheetState extends State<_ExportSheet> {
                 const SizedBox(height: 16),
               LabelledField(
                 key: const Key('customer'),
-                label: 'اسم العميل (اختياري)',
+                label: tr('اسم العميل (اختياري)', 'Customer name (optional)'),
                 controller: _customer,
               ),
               const SizedBox(height: 16),
               LabelledField(
                 key: const Key('notes'),
-                label: 'ملاحظات (اختياري)',
+                label: tr('ملاحظات (اختياري)', 'Notes (optional)'),
                 controller: _notes,
                 maxLines: 2,
                 keyboardType: TextInputType.multiline,
                 textInputAction: TextInputAction.newline,
               ),
               if (_failed)
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: Text('تعذر إنشاء الملف. حاول مرة أخرى.',
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                      tr('تعذر إنشاء الملف. حاول مرة أخرى.',
+                          'Could not create the file. Try again.'),
                       style: TextStyle(fontSize: 15, color: EesColors.error)),
                 ),
               const SizedBox(height: 22),
               Row(children: [
                 Expanded(
                   child: BusyButton(
-                    label: 'حفظ ملف ${_format.label}',
+                    label: tr('حفظ ملف ${_format.label}',
+                        'Save ${_format.label} file'),
                     icon: Icons.download,
                     busy: _busy,
                     onPressed: _save,
@@ -233,7 +255,7 @@ class _ExportSheetState extends State<_ExportSheet> {
                 const SizedBox(width: 10),
                 TextButton(
                   onPressed: _busy ? null : () => Navigator.pop(context),
-                  child: const Text('إلغاء'),
+                  child: Text(tr('إلغاء', 'Cancel')),
                 ),
               ]),
             ],

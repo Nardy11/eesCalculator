@@ -29,8 +29,7 @@ class ChoiceTile extends StatelessWidget {
           Text(title,
               style:
                   const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-          Text(body,
-              style: const TextStyle(fontSize: 15, color: EesColors.muted)),
+          Text(body, style: TextStyle(fontSize: 15, color: EesColors.muted)),
         ],
       ),
     );
@@ -38,7 +37,7 @@ class ChoiceTile extends StatelessWidget {
       color: EesColors.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: EesColors.line),
+        side: BorderSide(color: EesColors.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

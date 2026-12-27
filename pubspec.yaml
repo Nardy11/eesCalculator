@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
   flutter_localizations:
     sdk: flutter
 
@@ -23,7 +25,8 @@ dependencies:
   archive: ^4.0.0
   file_saver: ^0.2.14
 
-  # Reads the browser's reduced-motion setting.
+
+  # History, saved settings and the reduced-motion setting of the browser.
   web: ^1.1.0
 
   cupertino_icons: ^1.0.8

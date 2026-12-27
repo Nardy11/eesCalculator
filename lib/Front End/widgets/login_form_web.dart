@@ -1,6 +1,7 @@
 import 'dart:js_interop';
 
 import 'package:ees_calculator/Front%20End/widgets/login_rules.dart';
+import 'package:ees_calculator/config/app_settings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
@@ -33,23 +34,24 @@ class _LoginFormState extends State<LoginForm> {
   void _fill(web.HTMLFormElement form) {
     form
       ..id = 'ees-login'
+      ..dir = AppSettings.instance.language.isRtl ? 'rtl' : 'ltr'
       ..noValidate = true
       // Fixed markup only. Messages are added as text below.
       ..innerHTML = '''
-<label for="ees-email">البريد الإلكتروني</label>
+<label for="ees-email">${tr('البريد الإلكتروني', 'Email')}</label>
 <div class="box"><input id="ees-email" name="email" type="email" inputmode="email"
   autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next"
   placeholder="name@company.com" aria-describedby="ees-email-error"></div>
 <div class="error" id="ees-email-error"></div>
-<label for="ees-password">كلمة السر</label>
+<label for="ees-password">${tr('كلمة السر', 'Password')}</label>
 <div class="box"><input id="ees-password" name="password" type="password"
   autocomplete="current-password" enterkeyhint="go" aria-describedby="ees-password-error">
-<button class="eye" type="button" aria-pressed="false" aria-label="إظهار كلمة السر">
+<button class="eye" type="button" aria-pressed="false" aria-label="${tr('إظهار كلمة السر', 'Show password')}">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>
 </button></div>
 <div class="error" id="ees-password-error"></div>
 <div class="problem" role="alert"></div>
-<button class="submit" type="submit">تسجيل الدخول</button>'''
+<button class="submit" type="submit">${tr('تسجيل الدخول', 'Sign in')}</button>'''
           .toJS;
 
     T find<T extends web.Element>(String selector) =>
@@ -79,7 +81,10 @@ class _LoginFormState extends State<LoginForm> {
         eye
           ..setAttribute('aria-pressed', '$show')
           ..setAttribute(
-              'aria-label', show ? 'إخفاء كلمة السر' : 'إظهار كلمة السر');
+              'aria-label',
+              show
+                  ? tr('إخفاء كلمة السر', 'Hide password')
+                  : tr('إظهار كلمة السر', 'Show password'));
         password.focus();
       }.toJS,
     );
