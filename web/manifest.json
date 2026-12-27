@@ -1,12 +1,12 @@
 {
-    "name": "ees_calculator",
-    "short_name": "ees_calculator",
+    "name": "EES حاسبة تكلفة الكابلات",
+    "short_name": "EES",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0F1B3D",
+    "theme_color": "#0F1B3D",
+    "description": "حساب تكلفة كابلات النحاس والألومنيوم وإصدار التقارير",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
@@ -31,5 +31,7 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "lang": "ar",
+    "dir": "rtl"
 }
