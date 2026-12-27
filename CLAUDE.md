@@ -17,7 +17,12 @@ flutter test
 flutter run -d chrome                                       # real Firebase
 flutter run -d chrome -t test/preview/main_preview.dart     # sample data, password "secret"
 flutter build web --release                                 # output in build/web
+npx firebase-tools deploy --only hosting --project eescalculator-df5ef
 ```
+
+Live site: https://eescalculator-df5ef.web.app (Firebase Hosting, deployed by
+hand). Always keep `--only hosting`. The README pictures are in `docs/images/`;
+they use sample data and need updating when a page changes.
 
 ## Pages
 

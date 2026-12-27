@@ -1,74 +1,189 @@
+<div align="center">
+
+<a href="https://eescalculator-df5ef.web.app"><img src="docs/images/login.png" alt="EES Calculator login page: a cutaway copper cable beside the sign-in form" width="860"></a>
+
 # EES Calculator
 
-Cable costing for El Masria Electrical Solutions: copper and aluminium coil prices, customer orders, and branded PDF and Word reports. The interface is in Arabic.
+**Cable costing for El Masria Electrical Solutions.**<br>
+Today's copper, aluminium and plastic prices in. Coil prices, order costs and branded quotations out.
 
-[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
-[![Dart](https://img.shields.io/badge/Dart-3.x-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
+[![Live site](https://img.shields.io/badge/Live_site-open-F39A1E?logo=firebase&logoColor=white)](https://eescalculator-df5ef.web.app)
+[![Flutter](https://img.shields.io/badge/Flutter-3.29+-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
+[![Dart](https://img.shields.io/badge/Dart-3.7+-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
+[![Firebase](https://img.shields.io/badge/Firebase-Auth_and_Firestore-0F1B3D?logo=firebase&logoColor=white)](https://firebase.google.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2B4FA3)](LICENSE)
 
-## What it does
+[Open the app](https://eescalculator-df5ef.web.app) |
+[Features](#features) |
+[Reports](#pdf-and-word-reports) |
+[Run it](#run-it-yourself) |
+[Formulas](#how-prices-are-calculated)
 
-- **Price table:** every saved cable at today's copper, aluminium and plastic prices, with and without 14% VAT. Search by code or description.
-- **New products:** type the wire diameter, ends, metres and weights, and see the price as you type.
-- **Customer orders:** add lines, see material weights and costs, and turn them into a quotation with a profit margin and VAT.
-- **Reports:** PDF or Word with the company logo. *Internal* reports show the full cost breakdown; *customer* reports show items and prices only. Files are made on your device.
-- **Phones and desktops:** tables become cards on small screens. Numbers can be typed in Western or Arabic digits.
+</div>
 
-> A public live deployment is not currently available. The project includes a recorded walkthrough below.
+<p dir="rtl" align="right">
+حاسبة تكلفة الكابلات لشركة El Masria Electrical Solutions. اكتب أسعار النحاس والألومنيوم والبلاستيك اليوم، لتعرف ثمن كل لفة وتكلفة طلبات العملاء، ثم أصدر عرض السعر بصيغة PDF أو Word بشعار الشركة.
+</p>
 
-## Demo
+The app is in Arabic and needs a staff account. To look around without one, [run it with sample data](#try-it-with-sample-data).
 
-[Watch the application walkthrough](https://github.com/user-attachments/assets/145096f1-e5c6-4dc3-b659-91528bd4b84f)
+## Features
 
-## Technology
+### Price every coil at today's prices
 
-- Flutter and Dart
-- Firebase Authentication
-- Cloud Firestore
-- `pdf` and a built-in Word (.docx) writer for reports
-- Cross-platform targets: Android, iOS, web, Windows, macOS, and Linux
+Type the price per kilo of the metal and the plastic, and the table shows every saved product with and without 14% VAT. Search by code or description.
 
-## Run locally
+<img src="docs/images/price-table.png" alt="Price table with copper products, their coil prices and cost breakdown" width="860">
 
-1. Install [Flutter](https://docs.flutter.dev/get-started/install).
-2. Clone the repository:
-   ```bash
-   git clone https://github.com/Nardy11/eesCalculator.git
-   cd eesCalculator
-   ```
-3. Install dependencies:
-   ```bash
-   flutter pub get
-   ```
-4. Configure the Firebase project for your target platform.
-5. Run the application:
-   ```bash
-   flutter run -d chrome
-   ```
+### Add a product and watch its price
 
-To try it without Firebase, run it with sample data and sign in with any email and the password `secret`:
+The price updates as you type the wire diameter, number of ends, metres and weights. The app checks each number and warns you before replacing a product with the same code.
+
+<img src="docs/images/new-product.png" alt="New product form beside a live price breakdown" width="860">
+
+### Cost a customer order
+
+Add a line for each item with its weights per unit. Material weights, costs and the order total stay in view. Deleted a line by mistake? Undo brings it back.
+
+<img src="docs/images/customer-order.png" alt="Customer order with one line and a totals bar" width="860">
+
+### Use it on a phone
+
+Tables turn into cards and totals stay at the bottom of the screen. Numbers can be typed in Western (123) or Arabic (١٢٣) digits.
+
+<img src="docs/images/phone.png" alt="Four phone screens: login, choice of metal, price cards and a customer order" width="860">
+
+## PDF and Word reports
+
+Price lists and customer orders export as PDF or as an editable Word file, with the company logo, date and reference number. Files are made on your device and are not uploaded.
+
+| | Internal | Customer |
+|---|:---:|:---:|
+| Items, quantities and prices | ✓ | ✓ |
+| Material prices, weights and costs | ✓ | Hidden |
+| Profit margin and optional 14% VAT (orders) | | ✓ |
+
+**Quotation for a customer**
+
+<img src="docs/images/report-quotation.png" alt="Arabic quotation with two items, VAT and a total" width="620">
+
+**Internal cost report**
+
+<img src="docs/images/report-internal.png" alt="Internal report with the full cost breakdown of each product" width="860">
+
+All names and prices in these pictures are samples.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Sign in] --> B[Choose copper<br>or aluminium]
+    B --> C[Products and prices]
+    B --> D[Customer order]
+    C --> E[Type material prices]
+    D --> F[Type material prices]
+    E --> G[Price table]
+    E --> H[New product]
+    F --> I[Order lines and totals]
+    G --> J[PDF or Word]
+    I --> J
+```
+
+## How prices are calculated
+
+| Value | Formula |
+|---|---|
+| Metal weight (kg) | metres ÷ 100 × ends × factor × diameter² (mm) |
+| Factor | 0.7 for copper, 0.212 for aluminium |
+| Metal cost | metal weight × metal price |
+| Plastic cost | plastic weight × plastic price |
+| Manufacturing | metal weight × twisting cost per kg |
+| **Coil price** | metal cost + plastic cost + manufacturing |
+| **Price with invoice** | coil price × 1.14 |
+
+**Example:** 100 m of copper wire with 30 ends of 0.25 mm weighs 1.31 kg. With copper at 485.50, 0.9 kg of plastic at 62 and twisting at 18 per kg, the coil costs **716.64 EGP**, or **816.97 EGP** with VAT.
+
+Customer orders add up material costs only. The profit margin is set when you export a quotation.
+
+## Run it yourself
+
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.29 or newer.
+
+```bash
+git clone https://github.com/Nardy11/eesCalculator.git
+cd eesCalculator
+flutter pub get
+```
+
+### Try it with sample data
+
+No Firebase account needed. Sign in with any email and the password `secret`.
 
 ```bash
 flutter run -d chrome -t test/preview/main_preview.dart
 ```
 
-Run the checks with `flutter analyze` and `flutter test`.
+### Run the real app
 
-## Company details on reports
+It connects to the company's Firebase project, so you need a staff account.
 
-Fill in the phone, address, email, website and tax number in `lib/config/company_info.dart`. Empty ones are not printed.
+```bash
+flutter run -d chrome
+```
+
+To use your own Firebase project, turn on email and password sign-in and Firestore, run `flutterfire configure`, and add a `User` document with a `name`, `email` and `role` for each person.
+
+### Test and deploy
+
+```bash
+flutter analyze
+flutter test
+```
+
+```bash
+flutter build web --release
+npx firebase-tools deploy --only hosting --project eescalculator-df5ef
+```
+
+## Make it yours
+
+| To change | Edit |
+|---|---|
+| Phone, address, email, website and tax number on reports | `lib/config/company_info.dart` |
+| Logo | `assets/logo.png` and `web/logo.png` |
+| Colours | `lib/Front End/theme/app_theme.dart` |
+| Formulas and VAT rate | `lib/Back End/Services/pricing.dart` |
+
+The VAT percentage is also written in some labels, so search for `14%` if it changes.
 
 ## Project structure
 
-- `lib/Front End` — application screens and user interface
-- `lib/Back End` — application services and data access
-- `lib/config` — company details for reports
-- `lib/firebase_options.dart` — generated Firebase platform configuration
-- `test/` — tests, fakes and the sample-data preview
-- `firestore.rules` — proposed security rules, not deployed
+```text
+lib/
+├── Back End/
+│   ├── Controllers/   Firebase sign-in and Firestore
+│   ├── Models/        Product and user
+│   ├── Reports/       PDF and Word files
+│   └── Services/      Formulas and number reading
+├── Front End/         Pages
+│   ├── theme/         Colours and styles
+│   └── widgets/       Shared parts, including the cable drawing
+└── config/            Company details for reports
+test/                  Tests, fakes and the sample-data preview
+docs/images/           Pictures in this README
+firestore.rules        Proposed security rules, not deployed
+```
 
-Formulas, database fields and design rules are in [CLAUDE.md](CLAUDE.md).
+Database fields, design rules and notes for contributors are in [CLAUDE.md](CLAUDE.md).
 
-## Status
+## Built with
 
-This is an educational/product prototype and is not presented as a certified electrical or engineering calculator.
+[Flutter](https://flutter.dev/), [Firebase](https://firebase.google.com/) Authentication, Firestore and Hosting, the [pdf](https://pub.dev/packages/pdf) package, and [IBM Plex Sans Arabic](https://github.com/IBM/plex). The web is the main platform. The Android, iOS, Windows, macOS and Linux folders are Flutter's defaults and are not tested.
 
+A [video of the first version](https://github.com/user-attachments/assets/145096f1-e5c6-4dc3-b659-91528bd4b84f) shows the app before the redesign.
+
+## Status and license
+
+This is a costing tool, not a certified electrical or engineering calculator. Check the numbers before you rely on them.
+
+The code is available under the [MIT License](LICENSE). The bundled font has its own [license](assets/fonts/OFL.txt).
